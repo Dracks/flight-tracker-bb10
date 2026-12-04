@@ -58,8 +58,8 @@ void FlightService::searchFlight(QString flightNr)
     emit searchStarted();
 
     QUrl url("https://airlabs.co/api/v9/flight");
-    url.addEncodedQueryItem("api_key", m_apiKey.toUtf8());
-    url.addEncodedQueryItem("flight_iata", flightNr.toUtf8());
+    url.addQueryItem("api_key", m_apiKey);
+    url.addQueryItem("flight_iata", flightNr);
 
     QNetworkRequest request(url);
     request.setRawHeader("Accept", "application/json");
@@ -95,14 +95,16 @@ void FlightService::onReplyFinished()
         return;
     }
     m_reply = 0;
-    reply->deleteLater();
 
     if (reply->error() != QNetworkReply::NoError) {
-        fail(reply->errorString());
+        const QString message = reply->errorString();
+        reply->deleteLater();
+        fail(message);
         return;
     }
 
     const QByteArray body = reply->readAll();
+    reply->deleteLater();
     JsonDataAccess json;
     const QVariant root = json.loadFromBuffer(body);
     if (json.hasError()) {
