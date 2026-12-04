@@ -12,6 +12,21 @@ using namespace bb::data;
 namespace {
 const char *const SETTINGS_KEY = "airlabs/apiKey";
 const int REQUEST_TIMEOUT_MS = 15000;
+
+QString airlabsErrorMessage(const QVariantMap &root)
+{
+    if (!root.contains("error")) {
+        return QString();
+    }
+    const QVariant error = root.value("error");
+    QString message;
+    if (error.type() == QVariant::Map) {
+        message = error.toMap().value("message").toString();
+    } else {
+        message = error.toString();
+    }
+    return message.trimmed();
+}
 }
 
 FlightService::FlightService(QObject *parent)
@@ -45,6 +60,9 @@ void FlightService::setApiKey(const QString &key)
 void FlightService::searchFlight(QString flightNr)
 {
     flightNr = flightNr.trimmed();
+
+    discardReply();
+
     if (flightNr.isEmpty()) {
         return;
     }
@@ -52,8 +70,6 @@ void FlightService::searchFlight(QString flightNr)
         fail("Set your Airlabs API key in Settings");
         return;
     }
-
-    discardReply();
 
     emit searchStarted();
 
@@ -97,9 +113,24 @@ void FlightService::onReplyFinished()
     m_reply = 0;
 
     if (reply->error() != QNetworkReply::NoError) {
-        const QString message = reply->errorString();
+        const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+        const QByteArray body = reply->readAll();
         reply->deleteLater();
-        fail(message);
+
+        JsonDataAccess json;
+        const QVariant root = json.loadFromBuffer(body);
+        if (!json.hasError()) {
+            const QString apiMessage = airlabsErrorMessage(root.toMap());
+            if (!apiMessage.isEmpty()) {
+                fail(apiMessage);
+                return;
+            }
+        }
+        if (status > 0) {
+            fail(QString("Airlabs request failed (HTTP %1)").arg(status));
+        } else {
+            fail("Network error while contacting Airlabs");
+        }
         return;
     }
 
@@ -119,14 +150,8 @@ void FlightService::onReplyFinished()
     }
 
     if (map.contains("error")) {
-        const QVariant error = map.value("error");
-        QString message;
-        if (error.type() == QVariant::Map) {
-            message = error.toMap().value("message").toString();
-        } else {
-            message = error.toString();
-        }
-        if (message.trimmed().isEmpty()) {
+        QString message = airlabsErrorMessage(map);
+        if (message.isEmpty()) {
             message = "Airlabs returned an error";
         }
         fail(message);
@@ -140,6 +165,11 @@ void FlightService::onReplyFinished()
     }
 
     emit flightReady(QVariant(response));
+}
+
+void FlightService::cancelSearch()
+{
+    discardReply();
 }
 
 void FlightService::fail(const QString &message)

@@ -44,6 +44,9 @@ test('gateText handles gate+terminal, terminal only, missing', () => {
   assert.strictEqual(FlightLogic.gateText({dep_terminal:'1'}, 'dep'), 'Terminal 1');
   assert.strictEqual(FlightLogic.gateText({}, 'dep'), '');
 });
+test('gateText omits the terminal word when only a gate is present', () => {
+  assert.strictEqual(FlightLogic.gateText({dep_gate:'D6'}, 'dep'), 'Gate: D6');
+});
 test('statusColor maps known states and defaults grey', () => {
   assert.strictEqual(FlightLogic.statusColor('scheduled'), 'blue');
   assert.strictEqual(FlightLogic.statusColor('en-route'), 'yellow');

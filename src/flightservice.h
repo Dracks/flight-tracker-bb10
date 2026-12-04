@@ -20,6 +20,7 @@ public:
     QString apiKey() const;
     void setApiKey(const QString &key);
     Q_INVOKABLE void searchFlight(QString flightNr);
+    Q_INVOKABLE void cancelSearch();
 
 signals:
     void apiKeyChanged();

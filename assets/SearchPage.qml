@@ -4,6 +4,8 @@ Page {
     id: searchPage
 
     property bool loading: false
+    property bool pendingSearch: false
+    property variant appScene: Application.scene
 
     titleBar: TitleBar {
         title: "Search flight"
@@ -47,31 +49,50 @@ Page {
         }
     }
 
+    onAppSceneChanged: {
+        if (appScene && navigationPane.top === searchPage) {
+            flightNr.requestFocus();
+        }
+    }
+
     function doSearch() {
+        var number = flightNr.text ? flightNr.text.replace(/^\s+|\s+$/g, "") : "";
+        if (number === "") {
+            return;
+        }
         errorLabel.visible = false;
-        flightService.searchFlight(flightNr.text);
+        pendingSearch = true;
+        flightService.searchFlight(number);
     }
 
     function onSearchStarted() {
-        if (navigationPane.top() === searchPage) {
+        if (pendingSearch) {
             loading = true;
         }
     }
 
     function onSearchFailed(message) {
-        if (navigationPane.top() !== searchPage) {
+        if (!pendingSearch) {
             return;
         }
+        pendingSearch = false;
         loading = false;
+        if (navigationPane.top !== searchPage) {
+            return;
+        }
         errorLabel.text = message;
         errorLabel.visible = true;
     }
 
     function onFlightReady(flight) {
-        if (navigationPane.top() !== searchPage) {
+        if (!pendingSearch) {
             return;
         }
+        pendingSearch = false;
         loading = false;
+        if (navigationPane.top !== searchPage) {
+            return;
+        }
         var detail = detailDef.createObject();
         detail.flightInfo = flight;
         navigationPane.push(detail);
@@ -81,11 +102,21 @@ Page {
         flightNr.requestFocus();
     }
 
+    function openSettings() {
+        if (pendingSearch) {
+            flightService.cancelSearch();
+            pendingSearch = false;
+            loading = false;
+        }
+        var settings = settingsDef.createObject();
+        settings.openedFromTutorial = false;
+        navigationPane.push(settings);
+    }
+
     onCreationCompleted: {
         flightService.searchStarted.connect(onSearchStarted);
         flightService.searchFailed.connect(onSearchFailed);
         flightService.flightReady.connect(onFlightReady);
-        flightNr.requestFocus();
     }
 
     actions: [
@@ -93,11 +124,7 @@ Page {
             title: "Settings"
             ActionBar.placement: ActionBarPlacement.OnBar
             shortcuts: [ Shortcut { key: "s" } ]
-            onTriggered: {
-                var settings = settingsDef.createObject();
-                settings.openedFromTutorial = false;
-                navigationPane.push(settings);
-            }
+            onTriggered: searchPage.openSettings()
         },
         ActionItem {
             title: "Focus search"

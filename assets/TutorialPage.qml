@@ -44,7 +44,7 @@ Page {
     }
 
     function onApiKeyChanged() {
-        if (flightService.apiKey && navigationPane && navigationPane.top() === tutorialPage) {
+        if (flightService.apiKey && navigationPane && navigationPane.top === tutorialPage) {
             navigationPane.pop();
         }
     }

@@ -31,7 +31,8 @@ function gateText(flight, prefix) {
     var f = flight || {};
     var gate = f[prefix + '_gate'];
     var terminal = f[prefix + '_terminal'];
-    if (gate) return 'Gate: ' + gate + ' Terminal ' + (terminal || '');
+    if (gate && terminal) return 'Gate: ' + gate + ' Terminal ' + terminal;
+    if (gate) return 'Gate: ' + gate;
     if (terminal) return 'Terminal ' + terminal;
     return '';
 }

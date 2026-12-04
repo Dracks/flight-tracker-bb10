@@ -6,6 +6,8 @@ Page {
 
     property variant flightInfo: ({})
     property bool loading: false
+    property bool pendingRepeat: false
+    property string updatedLabel: FlightLogic.updatedText(flightInfo)
 
     titleBar: TitleBar {
         title: "Flight " + detailPage.field("flight_iata")
@@ -66,7 +68,8 @@ Page {
                 flightInfo: detailPage.flightInfo
             }
             Label {
-                text: "Updated on: " + FlightLogic.updatedText(detailPage.flightInfo)
+                visible: detailPage.updatedLabel !== ""
+                text: "Updated on: " + detailPage.updatedLabel
             }
         }
     }
@@ -94,21 +97,37 @@ Page {
     }
 
     function doRepeat() {
+        var number = flightInfo ? flightInfo.flight_iata : "";
+        if (!number) {
+            return;
+        }
         errorLabel.visible = false;
-        flightService.searchFlight(detailPage.flightInfo ? detailPage.flightInfo.flight_iata : "");
+        pendingRepeat = true;
+        loading = true;
+        flightService.searchFlight(number);
     }
 
     function onSearchStarted() {
-        loading = true;
+        if (pendingRepeat) {
+            loading = true;
+        }
     }
 
     function onSearchFailed(message) {
+        if (!pendingRepeat) {
+            return;
+        }
+        pendingRepeat = false;
         loading = false;
         errorLabel.text = message;
         errorLabel.visible = true;
     }
 
     function onFlightReady(flight) {
+        if (!pendingRepeat) {
+            return;
+        }
+        pendingRepeat = false;
         loading = false;
         flightInfo = flight;
     }
@@ -123,6 +142,13 @@ Page {
         flightService.searchStarted.connect(onSearchStarted);
         flightService.searchFailed.connect(onSearchFailed);
         flightService.flightReady.connect(onFlightReady);
+    }
+
+    Component.onDestruction: {
+        if (pendingRepeat) {
+            flightService.cancelSearch();
+            pendingRepeat = false;
+        }
     }
 
     actions: [
