@@ -49,9 +49,11 @@ Page {
         }
     }
 
+    // requestFocus() is silently a no-op until the control is in the scene
+    // tree, so focus must wait for the scene-change event, not onCreationCompleted.
     onAppSceneChanged: {
-        if (appScene && navigationPane.top === searchPage) {
-            flightNr.requestFocus();
+        if (appScene && navigationPane && navigationPane.top === searchPage) {
+            focusField();
         }
     }
 
@@ -99,7 +101,12 @@ Page {
     }
 
     function focusField() {
+        // Not in the scene tree yet: requestFocus() would be a no-op.
+        if (!appScene) {
+            return false;
+        }
         flightNr.requestFocus();
+        return true;
     }
 
     function openSettings() {
