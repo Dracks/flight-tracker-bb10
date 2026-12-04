@@ -1,7 +1,7 @@
 import bb.cascades 1.3
 
 NavigationPane {
-    id: nav
+    id: navigationPane
 
     SearchPage {
         id: searchPage
@@ -30,7 +30,7 @@ NavigationPane {
     onCreationCompleted: {
         if (!flightService.apiKey) {
             var tutorial = tutorialDef.createObject();
-            nav.push(tutorial);
+            navigationPane.push(tutorial);
         }
     }
 
