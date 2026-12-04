@@ -2,8 +2,36 @@ import bb.cascades 1.3
 
 NavigationPane {
     id: nav
-    Page {
-        titleBar: TitleBar { title: "Flight Tracker" }
-        Container { Label { text: "Loading..." } }
+
+    SearchPage {
+        id: searchPage
     }
+
+    onPopTransitionEnded: {
+        if (page) {
+            page.destroy();
+        }
+    }
+
+    onNavigateToTransitionEnded: {
+        for (var i = 0; i < pages.length; ++i) {
+            if (pages[i]) {
+                pages[i].destroy();
+            }
+        }
+    }
+
+    onCreationCompleted: {
+        if (!flightService.apiKey) {
+            var tutorial = tutorialDef.createObject();
+            nav.push(tutorial);
+        }
+    }
+
+    attachedObjects: [
+        ComponentDefinition {
+            id: tutorialDef
+            source: "TutorialPage.qml"
+        }
+    ]
 }
