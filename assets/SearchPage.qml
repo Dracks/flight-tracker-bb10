@@ -77,17 +77,14 @@ Page {
         navigationPane.push(detail);
     }
 
-    function onTopChanged(page) {
-        if (page === searchPage) {
-            flightNr.requestFocus();
-        }
+    function focusField() {
+        flightNr.requestFocus();
     }
 
     onCreationCompleted: {
         flightService.searchStarted.connect(onSearchStarted);
         flightService.searchFailed.connect(onSearchFailed);
         flightService.flightReady.connect(onFlightReady);
-        navigationPane.topChanged.connect(onTopChanged);
         flightNr.requestFocus();
     }
 

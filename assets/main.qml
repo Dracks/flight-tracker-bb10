@@ -21,6 +21,12 @@ NavigationPane {
         }
     }
 
+    onTopChanged: {
+        if (page === searchPage) {
+            searchPage.focusField();
+        }
+    }
+
     onCreationCompleted: {
         if (!flightService.apiKey) {
             var tutorial = tutorialDef.createObject();
