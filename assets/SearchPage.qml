@@ -53,16 +53,24 @@ Page {
     }
 
     function onSearchStarted() {
-        loading = true;
+        if (navigationPane.top() === searchPage) {
+            loading = true;
+        }
     }
 
     function onSearchFailed(message) {
+        if (navigationPane.top() !== searchPage) {
+            return;
+        }
         loading = false;
         errorLabel.text = message;
         errorLabel.visible = true;
     }
 
     function onFlightReady(flight) {
+        if (navigationPane.top() !== searchPage) {
+            return;
+        }
         loading = false;
         var detail = detailDef.createObject();
         detail.flightInfo = flight;
