@@ -370,3 +370,126 @@ function test_repeat_is_cancelled_on_exit() {
 }
 
 test('test_repeat_is_cancelled_on_exit', test_repeat_is_cancelled_on_exit);
+
+// --- UI integrity + error handling (M2/I3/M1) --------------------------------
+//
+// Displayed data must be validated/sanitized in flightlogic.js before reaching
+// QML. With no real Cascades engine we extract the ACTUAL QML JavaScript from
+// FlightDetailPage.qml and drive it against faithful mocks, and we exercise the
+// real FlightLogic functions (same source file QML loads, `.pragma library`
+// stripped like flightlogic.test.js does).
+
+function loadFlightLogic() {
+  const src = fs.readFileSync(path.join(assets, 'components', 'flightlogic.js'), 'utf8')
+    .replace(/^\s*\.pragma library\s*/, '');
+  const mod = { exports: {} };
+  new Function('module', 'exports', src)(mod, mod.exports);
+  return mod.exports;
+}
+
+function extractLabelContaining(src, needle) {
+  const labels = src.match(/\bLabel\s*\{[^}]*\}/g) || [];
+  return labels.filter((block) => block.indexOf(needle) !== -1);
+}
+
+// --- M2: blank "Updated on:" label -------------------------------------------
+function test_updated_label_hides_when_empty() {
+  const src = fs.readFileSync(path.join(assets, 'FlightDetailPage.qml'), 'utf8');
+  const FlightLogic = loadFlightLogic();
+
+  const blocks = extractLabelContaining(src, 'Updated on:');
+  assert.ok(blocks.length === 1, 'FlightDetailPage must render exactly one "Updated on:" label');
+  const block = blocks[0];
+
+  const visibleMatch = /\bvisible\s*:\s*([^\n;]+)/.exec(block);
+  assert.ok(visibleMatch, 'the "Updated on:" label must have explicit visible logic');
+  const visibleExpr = visibleMatch[1].trim();
+
+  // Visibility must be driven by the presence of a (valid) timestamp, not just
+  // by "the string isn't empty".
+  assert.ok(/updatedLabel/.test(visibleExpr),
+    'visibility must consider the rendered updatedLabel text');
+  assert.ok(/hasUpdatedTimestamp/.test(visibleExpr) || /FlightLogic\.hasUpdatedTimestamp/.test(visibleExpr),
+    'visibility must consider whether a timestamp is actually present');
+
+  const isVisible = new Function('detailPage', 'FlightLogic',
+    'return !!(' + visibleExpr + ');');
+
+  // Flight data with a missing timestamp (several shapes) must hide the label.
+  const missingTimestampCases = [
+    {},                                   // no `updated` key at all
+    { updated: null },
+    { updated: undefined },
+    { updated: '' },
+    { updated: '   ' },
+    { updated: 0 },
+    { flight_iata: 'BA123', status: 'scheduled' }
+  ];
+
+  for (const flight of missingTimestampCases) {
+    const updatedLabel = FlightLogic.updatedText(flight);
+    assert.strictEqual(updatedLabel, '',
+      'updatedText must return "" for a missing timestamp, got ' + JSON.stringify(updatedLabel) +
+      ' for ' + JSON.stringify(flight));
+    const hasUpdatedTimestamp = FlightLogic.hasUpdatedTimestamp(flight);
+    assert.strictEqual(hasUpdatedTimestamp, false,
+      'hasUpdatedTimestamp must be false for a missing timestamp');
+    const visible = isVisible({ updatedLabel: updatedLabel, hasUpdatedTimestamp: hasUpdatedTimestamp }, FlightLogic);
+    assert.strictEqual(visible, false,
+      'the "Updated on:" label must be completely hidden when the timestamp is missing; flight=' +
+      JSON.stringify(flight));
+  }
+
+  // A present, valid timestamp keeps the label visible (and rendered).
+  const validFlight = { updated: 1681146604 };
+  const updatedLabel = FlightLogic.updatedText(validFlight);
+  assert.ok(updatedLabel !== '', 'a valid timestamp must render an updated label');
+  assert.strictEqual(FlightLogic.hasUpdatedTimestamp(validFlight), true);
+  assert.strictEqual(
+    isVisible({ updatedLabel: updatedLabel, hasUpdatedTimestamp: true }, FlightLogic),
+    true, 'the label must be visible when a timestamp is present');
+}
+test('test_updated_label_hides_when_empty', test_updated_label_hides_when_empty);
+
+// --- I3: raw HTTP error strings must not leak --------------------------------
+function test_raw_http_error_is_sanitized() {
+  const src = fs.readFileSync(path.join(assets, 'FlightDetailPage.qml'), 'utf8');
+  const FlightLogic = loadFlightLogic();
+
+  const onSearchFailedBody = extractBlock(src, /function\s+onSearchFailed\s*\([^)]*\)/);
+  assert.ok(onSearchFailedBody, 'FlightDetailPage must expose onSearchFailed()');
+
+  const rawHttpError = '500 Internal Server Error';
+
+  // Mock a network failure delivering a raw HTTP error string, exactly like a
+  // flightService.searchFailed emission.
+  const scope = {
+    pendingRepeat: true,
+    loading: true,
+    errorLabel: { visible: false, text: '' },
+    flightService: { cancelSearch() {}, searchFlight() {} },
+    navigationPane: { top: null },
+    FlightLogic: FlightLogic,
+    // QML would invoke onSearchFailed(message); bind the emitted payload.
+    message: rawHttpError
+  };
+
+  const onSearchFailed = makeRunnerWithScope(onSearchFailedBody, scope);
+  onSearchFailed();
+
+  // Inline error label (never a modal) is shown with a safe message.
+  assert.strictEqual(scope.errorLabel.visible, true,
+    'a sanitized inline error label must be shown');
+  assert.strictEqual(scope.pendingRepeat, false, 'pendingRepeat must be cleared');
+  assert.strictEqual(scope.loading, false, 'loading must be cleared');
+
+  const shown = String(scope.errorLabel.text);
+  assert.ok(shown.length > 0, 'a generic user-friendly message must be shown');
+  assert.notStrictEqual(shown, rawHttpError,
+    'the raw HTTP error string must not be shown verbatim');
+  assert.ok(shown.indexOf(rawHttpError) === -1, 'raw HTTP error text must not leak');
+  assert.ok(!/\b500\b/.test(shown), 'the raw HTTP status code must not leak');
+  assert.ok(!/internal server error/i.test(shown), 'raw HTTP status phrase must not leak');
+  assert.ok(!/\bHTTP\b/i.test(shown), 'raw HTTP protocol text must not leak');
+}
+test('test_raw_http_error_is_sanitized', test_raw_http_error_is_sanitized);

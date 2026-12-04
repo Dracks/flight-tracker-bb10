@@ -8,6 +8,7 @@ Page {
     property bool loading: false
     property bool pendingRepeat: false
     property string updatedLabel: FlightLogic.updatedText(flightInfo)
+    property bool hasUpdatedTimestamp: FlightLogic.hasUpdatedTimestamp(flightInfo)
 
     titleBar: TitleBar {
         title: "Flight " + detailPage.field("flight_iata")
@@ -68,7 +69,7 @@ Page {
                 flightInfo: detailPage.flightInfo
             }
             Label {
-                visible: detailPage.updatedLabel !== ""
+                visible: detailPage.updatedLabel !== "" && detailPage.hasUpdatedTimestamp
                 text: "Updated on: " + detailPage.updatedLabel
             }
         }
@@ -76,10 +77,7 @@ Page {
 
     function field(name) {
         var value = flightInfo ? flightInfo[name] : undefined;
-        if (value === undefined || value === null || value === "") {
-            return "unknown";
-        }
-        return value;
+        return FlightLogic.safeText(value, "unknown");
     }
 
     function statusColor() {
@@ -119,7 +117,8 @@ Page {
         }
         pendingRepeat = false;
         loading = false;
-        errorLabel.text = message;
+        // Sanitize: never leak raw HTTP/transport error strings; inline label only.
+        errorLabel.text = FlightLogic.errorText(message);
         errorLabel.visible = true;
     }
 
