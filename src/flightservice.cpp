@@ -1,0 +1,159 @@
+#include "flightservice.h"
+
+#include <QtCore/QByteArray>
+#include <QtCore/QUrl>
+#include <QtCore/QVariantMap>
+#include <QtNetwork/QNetworkRequest>
+
+#include <bb/data/JsonDataAccess>
+
+using namespace bb::data;
+
+namespace {
+const char *const SETTINGS_KEY = "airlabs/apiKey";
+const int REQUEST_TIMEOUT_MS = 15000;
+}
+
+FlightService::FlightService(QObject *parent)
+    : QObject(parent)
+    , m_settings("org.dracks", "FlightTracker")
+    , m_reply(0)
+    , m_apiKey(m_settings.value(SETTINGS_KEY, QString()).toString().trimmed())
+{
+    m_timeout.setSingleShot(true);
+    m_timeout.setInterval(REQUEST_TIMEOUT_MS);
+    connect(&m_timeout, SIGNAL(timeout()), this, SLOT(onTimeout()));
+}
+
+QString FlightService::apiKey() const
+{
+    return m_apiKey;
+}
+
+void FlightService::setApiKey(const QString &key)
+{
+    const QString trimmed = key.trimmed();
+    if (trimmed == m_apiKey) {
+        return;
+    }
+    m_apiKey = trimmed;
+    m_settings.setValue(SETTINGS_KEY, trimmed);
+    m_settings.sync();
+    emit apiKeyChanged();
+}
+
+void FlightService::searchFlight(QString flightNr)
+{
+    flightNr = flightNr.trimmed();
+    if (flightNr.isEmpty()) {
+        return;
+    }
+    if (m_apiKey.isEmpty()) {
+        fail("Set your Airlabs API key in Settings");
+        return;
+    }
+
+    discardReply();
+
+    emit searchStarted();
+
+    QUrl url("https://airlabs.co/api/v9/flight");
+    url.addEncodedQueryItem("api_key", m_apiKey.toUtf8());
+    url.addEncodedQueryItem("flight_iata", flightNr.toUtf8());
+
+    QNetworkRequest request(url);
+    request.setRawHeader("Accept", "application/json");
+
+    m_reply = m_network.get(request);
+    connect(m_reply, SIGNAL(finished()), this, SLOT(onReplyFinished()));
+    m_timeout.start();
+}
+
+void FlightService::onTimeout()
+{
+    QNetworkReply *reply = m_reply;
+    if (!reply) {
+        return;
+    }
+    m_reply = 0;
+    reply->disconnect(this);
+    reply->abort();
+    reply->deleteLater();
+    emit searchFailed("Request timed out");
+}
+
+void FlightService::onReplyFinished()
+{
+    m_timeout.stop();
+
+    QNetworkReply *reply = qobject_cast<QNetworkReply *>(sender());
+    if (!reply) {
+        return;
+    }
+    if (reply != m_reply) {
+        reply->deleteLater();
+        return;
+    }
+    m_reply = 0;
+    reply->deleteLater();
+
+    if (reply->error() != QNetworkReply::NoError) {
+        fail(reply->errorString());
+        return;
+    }
+
+    const QByteArray body = reply->readAll();
+    JsonDataAccess json;
+    const QVariant root = json.loadFromBuffer(body);
+    if (json.hasError()) {
+        fail("Invalid response from Airlabs");
+        return;
+    }
+
+    const QVariantMap map = root.toMap();
+    if (map.isEmpty()) {
+        fail("Invalid response from Airlabs");
+        return;
+    }
+
+    if (map.contains("error")) {
+        const QVariant error = map.value("error");
+        QString message;
+        if (error.type() == QVariant::Map) {
+            message = error.toMap().value("message").toString();
+        } else {
+            message = error.toString();
+        }
+        if (message.trimmed().isEmpty()) {
+            message = "Airlabs returned an error";
+        }
+        fail(message);
+        return;
+    }
+
+    const QVariantMap response = map.value("response").toMap();
+    if (response.isEmpty()) {
+        fail("No flight found");
+        return;
+    }
+
+    emit flightReady(QVariant(response));
+}
+
+void FlightService::fail(const QString &message)
+{
+    emit searchFailed(message);
+}
+
+void FlightService::discardReply()
+{
+    if (!m_reply) {
+        return;
+    }
+    m_timeout.stop();
+    QNetworkReply *reply = m_reply;
+    m_reply = 0;
+    reply->disconnect(this);
+    reply->abort();
+    reply->deleteLater();
+}

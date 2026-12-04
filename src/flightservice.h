@@ -1,0 +1,45 @@
+#ifndef FLIGHTSERVICE_H
+#define FLIGHTSERVICE_H
+
+#include <QtCore/QObject>
+#include <QtCore/QSettings>
+#include <QtCore/QString>
+#include <QtCore/QTimer>
+#include <QtCore/QVariant>
+#include <QtNetwork/QNetworkAccessManager>
+#include <QtNetwork/QNetworkReply>
+
+class FlightService : public QObject
+{
+    Q_OBJECT
+    Q_PROPERTY(QString apiKey READ apiKey WRITE setApiKey NOTIFY apiKeyChanged)
+
+public:
+    explicit FlightService(QObject *parent = 0);
+
+    QString apiKey() const;
+    void setApiKey(const QString &key);
+    Q_INVOKABLE void searchFlight(QString flightNr);
+
+signals:
+    void apiKeyChanged();
+    void searchStarted();
+    void flightReady(QVariant flight);
+    void searchFailed(QString message);
+
+private slots:
+    void onReplyFinished();
+    void onTimeout();
+
+private:
+    void fail(const QString &message);
+    void discardReply();
+
+    QSettings m_settings;
+    QNetworkAccessManager m_network;
+    QTimer m_timeout;
+    QNetworkReply *m_reply;
+    QString m_apiKey;
+};
+
+#endif
