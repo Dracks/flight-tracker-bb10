@@ -126,6 +126,14 @@ Page {
         flightService.flightReady.connect(onFlightReady);
     }
 
+    Component.onDestruction: {
+        // Never leave an in-flight search or a stuck loading state behind
+        // when navigating away or popping this page.
+        flightService.cancelSearch();
+        pendingSearch = false;
+        loading = false;
+    }
+
     actions: [
         ActionItem {
             title: "Settings"

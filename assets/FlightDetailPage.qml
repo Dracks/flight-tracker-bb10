@@ -145,10 +145,11 @@ Page {
     }
 
     Component.onDestruction: {
-        if (pendingRepeat) {
-            flightService.cancelSearch();
-            pendingRepeat = false;
-        }
+        // Never leave an in-flight repeat or a stuck loading state behind
+        // when navigating away or popping this page.
+        flightService.cancelSearch();
+        pendingRepeat = false;
+        loading = false;
     }
 
     actions: [

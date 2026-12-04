@@ -234,3 +234,139 @@ function test_focus_waits_for_scene_change() {
 }
 
 test('test_focus_waits_for_scene_change', test_focus_waits_for_scene_change);
+
+// --- Search state resilience (I1/I2/M4) --------------------------------------
+//
+// Navigating away from a page (NavigationPane pops it, main.qml calls
+// page.destroy(), or QML destroys it on teardown) must cancel any in-flight
+// search and clear pending state so nothing is left in a stuck "loading" state.
+// No real Cascades engine exists here, so we extract the ACTUAL QML JavaScript
+// bodies from the .qml source and run them against a faithful mock
+// flightService spy. `with(scope)` mirrors QML's dynamic scoping: assignments
+// inside handlers (e.g. `pendingSearch = false`) land on the page object, just
+// like property writes on a real Cascades Page.
+
+function makeRunnerWithScope(body, scope) {
+  const fn = new Function('scope', 'with (scope) {\n' + body + '\n}');
+  return function () {
+    return fn(scope);
+  };
+}
+
+function test_search_is_cancelled_on_exit() {
+  const src = fs.readFileSync(path.join(assets, 'SearchPage.qml'), 'utf8');
+
+  // Cleanup must be WIRED into the page destruction hook, not just defined.
+  const destructionBody = extractBlock(src, /\bComponent\.onDestruction\s*:/);
+  assert.ok(destructionBody,
+    'SearchPage must run cleanup in Component.onDestruction when the page is popped/destroyed');
+
+  // Extract the real QML handlers under test.
+  const doSearchBody = extractBlock(src, /function\s+doSearch\s*\(\s*\)/);
+  assert.ok(doSearchBody, 'SearchPage must expose doSearch()');
+  const onSearchStartedBody = extractBlock(src, /function\s+onSearchStarted\s*\([^)]*\)/);
+  assert.ok(onSearchStartedBody, 'SearchPage must expose onSearchStarted()');
+
+  // --- Faithful Cascades + FlightService mocks -------------------------------
+  const scope = {
+    // Page properties (Cascades Page; plain JS object stands in)
+    loading: false,
+    pendingSearch: false,
+    // Elements
+    flightNr: { text: 'BA123' },
+    errorLabel: { visible: true, text: '' },
+    // App scene graph
+    navigationPane: { top: null },
+    // C++ FlightService context property, instrumented as a spy.
+    // Mirrors src/flightservice.h: searchFlight/cancelSearch are Q_INVOKABLE.
+    flightService: {
+      searchFlightCalls: [],
+      cancelSearchCalls: 0,
+      searchFlight(number) { this.searchFlightCalls.push(number); },
+      cancelSearch() { this.cancelSearchCalls++; }
+    }
+  };
+
+  const doSearch = makeRunnerWithScope(doSearchBody, scope);
+  const onSearchStarted = makeRunnerWithScope(onSearchStartedBody, scope);
+  const onDestruction = makeRunnerWithScope(destructionBody, scope);
+
+  // === 1. User initiates a search on SearchPage ==============================
+  doSearch();
+
+  assert.strictEqual(scope.flightService.searchFlightCalls.length, 1,
+    'a search must have been initiated');
+  assert.deepStrictEqual(scope.flightService.searchFlightCalls, ['BA123'],
+    'the trimmed flight number must be passed to flightService.searchFlight');
+  assert.strictEqual(scope.pendingSearch, true,
+    'an initiated search must be marked pending');
+  assert.strictEqual(scope.errorLabel.visible, false,
+    'starting a search clears any previous inline error');
+
+  // flightService emits searchStarted -> spinner on. No completion signal is
+  // delivered: we navigate away BEFORE flightReady / searchFailed arrives.
+  onSearchStarted();
+  assert.strictEqual(scope.loading, true, 'a pending search shows the loading state');
+
+  // === 2. Immediate navigation away; page destroyed before completion ========
+  onDestruction(); // QML: Component.onDestruction
+
+  // === 3. Cancellation + cleanup must have happened ==========================
+  assert.strictEqual(scope.flightService.cancelSearchCalls, 1,
+    'flightService.cancelSearch() must be called exactly once when leaving with a pending search');
+  assert.strictEqual(scope.pendingSearch, false,
+    'pendingSearch must be explicitly reset to false upon cleanup');
+  assert.strictEqual(scope.loading, false,
+    'loading must not remain stuck on after cleanup');
+
+  // A late completion arriving after teardown must not resurrect state.
+  assert.strictEqual(scope.pendingSearch, false, 'state stays cleaned up after exit');
+}
+
+test('test_search_is_cancelled_on_exit', test_search_is_cancelled_on_exit);
+
+function test_repeat_is_cancelled_on_exit() {
+  const src = fs.readFileSync(path.join(assets, 'FlightDetailPage.qml'), 'utf8');
+
+  const destructionBody = extractBlock(src, /\bComponent\.onDestruction\s*:/);
+  assert.ok(destructionBody,
+    'FlightDetailPage must run cleanup in Component.onDestruction when popped/destroyed');
+
+  const doRepeatBody = extractBlock(src, /function\s+doRepeat\s*\(\s*\)/);
+  assert.ok(doRepeatBody, 'FlightDetailPage must expose doRepeat()');
+
+  const scope = {
+    loading: false,
+    pendingRepeat: false,
+    flightInfo: { flight_iata: 'BA123', status: 'scheduled' },
+    errorLabel: { visible: false, text: '' },
+    flightService: {
+      searchFlightCalls: [],
+      cancelSearchCalls: 0,
+      searchFlight(number) { this.searchFlightCalls.push(number); },
+      cancelSearch() { this.cancelSearchCalls++; }
+    }
+  };
+
+  const doRepeat = makeRunnerWithScope(doRepeatBody, scope);
+  const onDestruction = makeRunnerWithScope(destructionBody, scope);
+
+  // Repeat search initiated...
+  doRepeat();
+  assert.deepStrictEqual(scope.flightService.searchFlightCalls, ['BA123'],
+    'repeat must re-search the current flight number');
+  assert.strictEqual(scope.pendingRepeat, true, 'a repeat in flight must be marked pending');
+  assert.strictEqual(scope.loading, true, 'a repeat shows the loading state');
+
+  // ...then page popped/destroyed before completion.
+  onDestruction();
+
+  assert.strictEqual(scope.flightService.cancelSearchCalls, 1,
+    'flightService.cancelSearch() must be called exactly once when leaving with a pending repeat');
+  assert.strictEqual(scope.pendingRepeat, false,
+    'pendingRepeat must be explicitly reset to false upon cleanup');
+  assert.strictEqual(scope.loading, false,
+    'loading must not remain stuck on after cleanup');
+}
+
+test('test_repeat_is_cancelled_on_exit', test_repeat_is_cancelled_on_exit);
