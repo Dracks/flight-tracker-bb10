@@ -201,7 +201,7 @@ docs/superpowers/specs/2026-12-03-flight-tracker-bb10-design.md
   ${MOC_SOURCES})`. Link the same library set the toolchain's known-good calculator example uses
   (`bbcascades`, `bbdata`, `QtDeclarative`, `QtScript`, `QtSvg`, `QtSql`, `sqlite3`, `z`,
   `QtXmlPatterns`, `QtGui`, `QtNetwork`, `socket`, `QtCore`) rather than guessing a minimal subset.
-- `bar-descriptor.xml`: id `com.dracks.flighttracker.bb10`, name Flight Tracker, version `0.1.0`,
+- `bar-descriptor.xml`: id `es.jaumesingla.flighttracker`, name Flight Tracker, version `0.1.0`,
   entry asset `build/cmake/arm/o.le-v7-g/flighttracker`, `<asset path="assets">assets</asset>`,
   `<permission system="true">run_native</permission>`, `access_internet`, and the example's
   `LD_LIBRARY_PATH`. Icon is `assets/icon.png`, copied from the Sailfish app's existing
@@ -235,7 +235,7 @@ docs/superpowers/specs/2026-12-03-flight-tracker-bb10-design.md
 
 1. `bb10-check-project` / `docker-builder.sh check`: XML valid, id valid, entry asset present.
 2. `docker-builder.sh compile`: configure and compile/link the ARM executable.
-3. `docker-builder.sh build`: package `build/com.dracks.flighttracker.bb10.bar`.
+3. `docker-builder.sh build`: package `build/es.jaumesingla.flighttracker.bar`.
 4. Report whether Docker was available; if not, state exactly which checks could not run rather
    than claiming the build passes.
 5. Build-time acceptance checks: all four screens are reachable (first run → Tutorial → Settings →

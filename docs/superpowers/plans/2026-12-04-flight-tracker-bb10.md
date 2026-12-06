@@ -24,7 +24,7 @@
 - **No scope creep:** no recents, no About/Mockup, no Active Frame/covers, no split-flap clock, no translations, no new API provider.
 - **Keyboard shortcuts:** native single-key Cascades `Shortcut` on action items, active only when a text field is not consuming the keystroke.
 - **Link set:** reuse calculator example libs: `bbcascades bbdata QtDeclarative QtScript QtSvg QtSql sqlite3 z QtXmlPatterns QtGui QtNetwork socket QtCore`.
-- **Package identity:** `com.dracks.flighttracker.bb10`, name `Flight Tracker`, version `0.1.0`, executable `flighttracker`, entry asset `build/cmake/arm/o.le-v7-g/flighttracker`, icon `assets/icon.png` from Sailfish `icons/128x128/FlightTracker.png`.
+- **Package identity:** `es.jaumesingla.flighttracker`, name `Flight Tracker`, version `0.1.0`, executable `flighttracker`, entry asset `build/cmake/arm/o.le-v7-g/flighttracker`, icon `assets/icon.png` from Sailfish `icons/128x128/FlightTracker.png`.
 
 ## Review Focus
 
@@ -337,7 +337,7 @@ git commit -m "feat: add FlightService for Airlabs and settings"
 
 **Interfaces:**
 - Consumes: `FlightService` (Task 2); `assets/main.qml` loaded as `asset:///main.qml`.
-- Produces: executable `flighttracker`, BAR `com.dracks.flighttracker.bb10.bar`; QML context property `flightService`.
+- Produces: executable `flighttracker`, BAR `es.jaumesingla.flighttracker.bar`; QML context property `flightService`.
 
 - [ ] **Step 1: Write failing project check**
 
@@ -387,7 +387,7 @@ target_link_libraries(flighttracker PRIVATE
 ```xml
 <?xml version="1.0" encoding="utf-8" standalone="no"?>
 <qnx xmlns="http://www.qnx.com/schemas/application/1.0">
-    <id>com.dracks.flighttracker.bb10</id>
+    <id>es.jaumesingla.flighttracker</id>
     <name>Flight Tracker</name>
     <versionNumber>0.1.0</versionNumber>
     <buildId>1</buildId>
@@ -667,7 +667,7 @@ BB10_BUILDER_IMAGE=ghcr.io/xiazy/blackberry10-toolchain:latest /tmp/opencode/bla
 BB10_BUILDER_IMAGE=ghcr.io/xiazy/blackberry10-toolchain:latest /tmp/opencode/blackberry10-toolchain/tools/docker-builder.sh build /home/dracks/Documents/devel/tools/flight-tracker-bb10
 ```
 
-Expected: check passes; build produces `build/com.dracks.flighttracker.bb10.bar`. If daemon/image unavailable, report exactly what could not run; do **not** claim build passes.
+Expected: check passes; build produces `build/es.jaumesingla.flighttracker.bar`. If daemon/image unavailable, report exactly what could not run; do **not** claim build passes.
 
 - [ ] **Step 4: Code-review acceptance checklist**
 
