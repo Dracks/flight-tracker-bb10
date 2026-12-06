@@ -1,4 +1,5 @@
 #include "flightservice.h"
+#include "recentstore.h"
 
 #include <QtCore/QByteArray>
 #include <QtCore/QUrl>
@@ -29,11 +30,13 @@ QString airlabsErrorMessage(const QVariantMap &root)
 }
 }
 
-FlightService::FlightService(QObject *parent)
+FlightService::FlightService(RecentStore *recentStore, QObject *parent)
     : QObject(parent)
     , m_settings("org.dracks", "FlightTracker")
     , m_reply(0)
     , m_apiKey(m_settings.value(SETTINGS_KEY, QString()).toString().trimmed())
+    , m_recentStore(recentStore)
+    , m_pendingFlightNr()
 {
     m_timeout.setSingleShot(true);
     m_timeout.setInterval(REQUEST_TIMEOUT_MS);
@@ -70,6 +73,8 @@ void FlightService::searchFlight(QString flightNr)
         fail("Set your Airlabs API key in Settings");
         return;
     }
+
+    m_pendingFlightNr = flightNr.toUpper();
 
     emit searchStarted();
 
@@ -162,6 +167,16 @@ void FlightService::onReplyFinished()
     if (response.isEmpty()) {
         fail("No flight found");
         return;
+    }
+
+    // Only a resolved flight reaches this point, so failed or mistyped
+    // searches never pollute the recents list.
+    QString recorded = response.value("flight_iata").toString().trimmed();
+    if (recorded.isEmpty()) {
+        recorded = m_pendingFlightNr;
+    }
+    if (m_recentStore) {
+        m_recentStore->record(recorded);
     }
 
     emit flightReady(QVariant(response));

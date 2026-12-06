@@ -50,3 +50,30 @@ test('build includes the new sources and runs moc over the header', () => {
   assert.ok(/src\/recentstore\.cpp/.test(cmake));
   assert.ok(/src\/recentstore\.h/.test(cmake));
 });
+
+const flightSource = fs.readFileSync(path.join(root, 'src', 'flightservice.cpp'), 'utf8');
+
+test('FlightService records only successful searches', () => {
+  const success = flightSource.slice(flightSource.indexOf('const QVariantMap response'));
+  assert.ok(/m_recentStore->record\s*\(/.test(success),
+    'a ready flight must be recorded');
+  assert.ok(success.indexOf('m_recentStore->record') < success.indexOf('emit flightReady'),
+    'record before emitting so the list is fresh when the detail page opens');
+  const searchBody = flightSource.slice(
+    flightSource.indexOf('void FlightService::searchFlight'),
+    flightSource.indexOf('void FlightService::onTimeout'));
+  assert.ok(!/m_recentStore->record/.test(searchBody),
+    'failed or in-flight searches must not be recorded');
+});
+
+test('a missing flight_iata falls back to the requested number', () => {
+  assert.ok(/value\s*\(\s*"flight_iata"\s*\)/.test(flightSource));
+  assert.ok(/m_pendingFlightNr/.test(flightSource),
+    'the requested number must be kept as the fallback key');
+});
+
+test('main.cpp exposes recentStore and injects it into FlightService', () => {
+  assert.ok(/RecentStore\s+recentStore/.test(mainSrc));
+  assert.ok(/setContextProperty\s*\(\s*"recentStore"/.test(mainSrc));
+  assert.ok(/FlightService\s+flightService\s*\(\s*&recentStore/.test(mainSrc));
+});

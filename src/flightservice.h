@@ -9,13 +9,15 @@
 #include <QtNetwork/QNetworkAccessManager>
 #include <QtNetwork/QNetworkReply>
 
+class RecentStore;
+
 class FlightService : public QObject
 {
     Q_OBJECT
     Q_PROPERTY(QString apiKey READ apiKey WRITE setApiKey NOTIFY apiKeyChanged)
 
 public:
-    explicit FlightService(QObject *parent = 0);
+    explicit FlightService(RecentStore *recentStore, QObject *parent = 0);
 
     QString apiKey() const;
     void setApiKey(const QString &key);
@@ -41,6 +43,8 @@ private:
     QTimer m_timeout;
     QNetworkReply *m_reply;
     QString m_apiKey;
+    RecentStore *m_recentStore;
+    QString m_pendingFlightNr;
 };
 
 #endif
