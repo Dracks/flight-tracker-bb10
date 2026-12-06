@@ -153,6 +153,17 @@ Page {
         navigationPane.push(recent);
     }
 
+    function openAbout() {
+        cancelPendingSearch();
+        var about = aboutDef.createObject();
+        if (!about) {
+            errorLabel.text = "Could not open About";
+            errorLabel.visible = true;
+            return;
+        }
+        navigationPane.push(about);
+    }
+
     onCreationCompleted: {
         flightService.searchStarted.connect(onSearchStarted);
         flightService.searchFailed.connect(onSearchFailed);
@@ -182,6 +193,11 @@ Page {
             onTriggered: searchPage.openRecent()
         },
         ActionItem {
+            title: "About"
+            shortcuts: [ Shortcut { key: "a" } ]
+            onTriggered: searchPage.openAbout()
+        },
+        ActionItem {
             title: "Focus search"
             shortcuts: [ Shortcut { key: "f" } ]
             onTriggered: flightNr.requestFocus()
@@ -200,6 +216,10 @@ Page {
         ComponentDefinition {
             id: recentDef
             source: "RecentPage.qml"
+        },
+        ComponentDefinition {
+            id: aboutDef
+            source: "AboutPage.qml"
         }
     ]
 }

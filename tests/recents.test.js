@@ -102,3 +102,20 @@ test('SearchPage opens Recent and can run a search by number', () => {
   assert.ok(/source:\s*"RecentPage\.qml"/.test(searchQml));
   assert.ok(/title:\s*"Recent searches"/.test(searchQml));
 });
+
+const aboutQml = fs.readFileSync(path.join(assets, 'AboutPage.qml'), 'utf8');
+
+test('AboutPage shows the app, version, source, and credits', () => {
+  assert.ok(/Flight Tracker/.test(aboutQml));
+  assert.ok(/0\.1\.0/.test(aboutQml));
+  assert.ok(/gitlab\.com\/dracks\/flight-tracker-slx/.test(aboutQml));
+  assert.ok(/Airlabs/.test(aboutQml));
+  assert.ok(!/QuickLaunch/.test(aboutQml),
+    'do not copy the Sailfish About page\'s stray QuickLaunch line');
+});
+
+test('SearchPage opens About', () => {
+  assert.ok(/function\s+openAbout\s*\(/.test(searchQml));
+  assert.ok(/source:\s*"AboutPage\.qml"/.test(searchQml));
+  assert.ok(/title:\s*"About"/.test(searchQml));
+});
