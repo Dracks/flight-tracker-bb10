@@ -4,11 +4,12 @@ project(flighttracker LANGUAGES CXX)
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/arm/o.le-v7-g")
 
 include(BB10Qt4)
-qt4_wrap_cpp(MOC_SOURCES src/flightservice.h)
+qt4_wrap_cpp(MOC_SOURCES src/flightservice.h src/recentstore.h)
 
 add_executable(flighttracker
     src/main.cpp
     src/flightservice.cpp
+    src/recentstore.cpp
     ${MOC_SOURCES}
 )
 
