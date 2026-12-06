@@ -77,3 +77,28 @@ test('main.cpp exposes recentStore and injects it into FlightService', () => {
   assert.ok(/setContextProperty\s*\(\s*"recentStore"/.test(mainSrc));
   assert.ok(/FlightService\s+flightService\s*\(\s*&recentStore/.test(mainSrc));
 });
+
+const assets = path.join(root, 'assets');
+const recentQml = fs.readFileSync(path.join(assets, 'RecentPage.qml'), 'utf8');
+const searchQml = fs.readFileSync(path.join(assets, 'SearchPage.qml'), 'utf8');
+
+test('RecentPage lists and clears the store', () => {
+  assert.ok(/recentStore\.recents/.test(recentQml));
+  assert.ok(/recentStore\.clear\s*\(/.test(recentQml));
+  assert.ok(/ListView/.test(recentQml));
+  assert.ok(/ArrayDataModel/.test(recentQml));
+  assert.ok(/ListItemData\.flight_iata/.test(recentQml));
+});
+
+test('RecentPage re-runs a search through the root page', () => {
+  assert.ok(/navigationPane\.at\s*\(\s*0\s*\)/.test(recentQml),
+    'resolve the SearchPage from the stack, not a cross-file id');
+  assert.ok(/searchNumber\s*\(/.test(recentQml));
+});
+
+test('SearchPage opens Recent and can run a search by number', () => {
+  assert.ok(/function\s+searchNumber\s*\(/.test(searchQml));
+  assert.ok(/function\s+openRecent\s*\(/.test(searchQml));
+  assert.ok(/source:\s*"RecentPage\.qml"/.test(searchQml));
+  assert.ok(/title:\s*"Recent searches"/.test(searchQml));
+});

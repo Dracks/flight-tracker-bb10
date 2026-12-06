@@ -116,15 +116,41 @@ Page {
         return true;
     }
 
-    function openSettings() {
-        if (pendingSearch) {
-            flightService.cancelSearch();
-            pendingSearch = false;
-            loading = false;
+    function cancelPendingSearch() {
+        if (!pendingSearch) {
+            return;
         }
+        flightService.cancelSearch();
+        pendingSearch = false;
+        loading = false;
+    }
+
+    function searchNumber(number) {
+        var trimmed = number ? ("" + number).replace(/^\s+|\s+$/g, "") : "";
+        if (trimmed === "") {
+            return;
+        }
+        flightNr.text = trimmed;
+        doSearch();
+    }
+
+    function openSettings() {
+        cancelPendingSearch();
         var settings = settingsDef.createObject();
         settings.openedFromTutorial = false;
         navigationPane.push(settings);
+    }
+
+    function openRecent() {
+        cancelPendingSearch();
+        var recent = recentDef.createObject();
+        if (!recent) {
+            // A failed QML document loads as null; keep the user on SearchPage.
+            errorLabel.text = "Could not open recent searches";
+            errorLabel.visible = true;
+            return;
+        }
+        navigationPane.push(recent);
     }
 
     onCreationCompleted: {
@@ -151,6 +177,11 @@ Page {
             onTriggered: searchPage.openSettings()
         },
         ActionItem {
+            title: "Recent searches"
+            shortcuts: [ Shortcut { key: "r" } ]
+            onTriggered: searchPage.openRecent()
+        },
+        ActionItem {
             title: "Focus search"
             shortcuts: [ Shortcut { key: "f" } ]
             onTriggered: flightNr.requestFocus()
@@ -165,6 +196,10 @@ Page {
         ComponentDefinition {
             id: settingsDef
             source: "SettingsPage.qml"
+        },
+        ComponentDefinition {
+            id: recentDef
+            source: "RecentPage.qml"
         }
     ]
 }
