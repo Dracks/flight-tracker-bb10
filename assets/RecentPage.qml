@@ -21,7 +21,6 @@ Page {
             }
             listItemComponents: [
                 ListItemComponent {
-                    type: "item"
                     StandardListItem {
                         title: ListItemData.flight_iata
                         description: "Searched " + ListItemData.search_count + " time(s)"

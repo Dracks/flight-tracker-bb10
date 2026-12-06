@@ -511,3 +511,81 @@ function test_raw_http_error_is_sanitized() {
   assert.ok(!/\bHTTP\b/i.test(shown), 'raw HTTP protocol text must not leak');
 }
 test('test_raw_http_error_is_sanitized', test_raw_http_error_is_sanitized);
+
+// --- Recents: list item matching + pop-transition safety ---------------------
+//
+// ArrayDataModel rows from recentStore.recents are plain maps with no `type`
+// field, so a ListItemComponent declared as type "item" never matches (the
+// default item type is ""). And a recent tap pops RecentPage before starting
+// the search; onFlightReady()/onSearchFailed() drop results while SearchPage is
+// not top, so the search must wait until the pop has finished.
+
+function test_recent_list_component_matches_untyped_rows() {
+  const src = fs.readFileSync(path.join(assets, 'RecentPage.qml'), 'utf8');
+  const body = extractBlock(src, /ListItemComponent\s*\{/);
+  assert.ok(body, 'RecentPage must declare a ListItemComponent');
+  assert.ok(!/\btype\s*:/.test(body),
+    'recentStore rows are plain maps with no type field; a typed ListItemComponent will not match them');
+}
+test('test_recent_list_component_matches_untyped_rows', test_recent_list_component_matches_untyped_rows);
+
+function test_recent_search_waits_for_search_page_to_be_top() {
+  const src = fs.readFileSync(path.join(assets, 'SearchPage.qml'), 'utf8');
+
+  const doSearchBody = extractBlock(src, /function\s+doSearch\s*\(\s*\)/);
+  const searchNumberBody = extractBlock(src, /function\s+searchNumber\s*\([^)]*\)/);
+  const drainBody = extractBlock(src, /function\s+drainQueuedSearch\s*\(\s*\)/);
+  const becameTopBody = extractBlock(src, /function\s+onPageBecameTop\s*\(\s*\)/);
+  assert.ok(doSearchBody, 'SearchPage must expose doSearch()');
+  assert.ok(searchNumberBody, 'SearchPage must expose searchNumber()');
+  assert.ok(drainBody, 'SearchPage must expose drainQueuedSearch()');
+  assert.ok(becameTopBody, 'SearchPage must expose onPageBecameTop()');
+  assert.ok(/searchPage\.onPageBecameTop\s*\(\s*\)/.test(mainQml),
+    'main.qml top-change must drain any queued recent search');
+
+  const page = {
+    queuedSearch: '',
+    number: 'ba123',
+    loading: false,
+    pendingSearch: false,
+    flightNr: { text: '' },
+    errorLabel: { visible: true, text: 'old' },
+    navigationPane: { top: null },
+    appScene: null,
+    flightService: {
+      searchFlightCalls: [],
+      searchFlight(number) { this.searchFlightCalls.push(number); },
+      cancelSearch() {}
+    },
+    focusFieldCalls: 0,
+    focusField() { this.focusFieldCalls++; }
+  };
+  page.searchPage = page;
+
+  const scope = page;
+  scope.doSearch = makeRunnerWithScope(doSearchBody, scope);
+  scope.drainQueuedSearch = makeRunnerWithScope(drainBody, scope);
+  scope.onPageBecameTop = makeRunnerWithScope(becameTopBody, scope);
+  const searchNumber = makeRunnerWithScope(searchNumberBody, scope);
+
+  // RecentPage is still top: pop() has not finished its transition yet.
+  scope.navigationPane.top = { id: 'recentPage' };
+  searchNumber();
+
+  assert.deepStrictEqual(scope.flightService.searchFlightCalls, [],
+    'the search must not start while RecentPage is still top, or a fast reply is dropped');
+  assert.strictEqual(scope.queuedSearch, 'ba123',
+    'the requested number must be queued until SearchPage is top again');
+
+  // The pop transition ends; NavigationPane.top becomes SearchPage.
+  scope.navigationPane.top = scope.searchPage;
+  scope.onPageBecameTop();
+
+  assert.deepStrictEqual(scope.flightService.searchFlightCalls, ['ba123'],
+    'the queued search must run once SearchPage is top');
+  assert.strictEqual(scope.queuedSearch, '', 'the queue must be drained exactly once');
+  assert.strictEqual(scope.flightNr.text, 'ba123', 'the search field must show the recent number');
+  assert.ok(scope.focusFieldCalls > 0, 'becoming top must keep the existing focus behaviour');
+}
+test('test_recent_search_waits_for_search_page_to_be_top', test_recent_search_waits_for_search_page_to_be_top);
+

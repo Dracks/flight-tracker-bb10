@@ -5,6 +5,7 @@ Page {
 
     property bool loading: false
     property bool pendingSearch: false
+    property string queuedSearch: ""
     property variant appScene: Application.scene
 
     titleBar: TitleBar {
@@ -130,8 +131,30 @@ Page {
         if (trimmed === "") {
             return;
         }
+        if (navigationPane.top !== searchPage) {
+            // RecentPage pops before triggering the search. Wait until this
+            // page is top again: onFlightReady()/onSearchFailed() ignore
+            // results that arrive during the pop transition.
+            queuedSearch = trimmed;
+            return;
+        }
         flightNr.text = trimmed;
         doSearch();
+    }
+
+    function drainQueuedSearch() {
+        if (queuedSearch === "" || navigationPane.top !== searchPage) {
+            return;
+        }
+        var number = queuedSearch;
+        queuedSearch = "";
+        flightNr.text = number;
+        doSearch();
+    }
+
+    function onPageBecameTop() {
+        focusField();
+        drainQueuedSearch();
     }
 
     function openSettings() {

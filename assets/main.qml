@@ -27,7 +27,7 @@ NavigationPane {
 
     onTopChanged: {
         if (page === searchPage) {
-            searchPage.focusField();
+            searchPage.onPageBecameTop();
         }
     }
 
