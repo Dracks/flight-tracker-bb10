@@ -7,19 +7,23 @@ NavigationPane {
         id: searchPage
     }
 
+    function cleanupPage(target) {
+        if (target && typeof target.cleanup === "function") {
+            target.cleanup();
+        }
+    }
+
     onPopTransitionEnded: {
         if (page) {
+            cleanupPage(page);
             page.destroy();
         }
     }
 
-    onNavigateToTransitionEnded: {
-        for (var i = 0; i < pages.length; ++i) {
-            if (pages[i]) {
-                pages[i].destroy();
-            }
-        }
-    }
+    // Note: do not destroy pages in onNavigateToTransitionEnded. navigateTo()
+    // is used to jump from the tutorial/settings flow back to the SearchPage,
+    // and `pages` at that point contains the live destination page. Destroying
+    // it (as an earlier version did) deleted the page currently on screen.
 
     onTopChanged: {
         if (page === searchPage) {

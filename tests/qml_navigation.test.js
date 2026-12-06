@@ -59,8 +59,26 @@ test('SearchPage owns its search and cancels it before opening Settings', () => 
 test('FlightDetailPage owns a repeat and cancels it when destroyed', () => {
   const src = fs.readFileSync(path.join(assets, 'FlightDetailPage.qml'), 'utf8');
   assert.ok(/property bool pendingRepeat/.test(src), 'FlightDetailPage needs a pendingRepeat flag');
-  assert.ok(/Component\.onDestruction/.test(src), 'a popped Detail page must clean up its repeat');
-  assert.ok(/flightService\.cancelSearch\(\)/.test(src), 'destruction must cancel the repeat');
+  assert.ok(/function\s+cleanup\s*\(\s*\)/.test(src), 'a popped Detail page must clean up its repeat');
+  assert.ok(/flightService\.cancelSearch\(\)/.test(src), 'cleanup must cancel the repeat');
+});
+
+test('main.qml cleans up a page before destroying it', () => {
+  assert.ok(/function\s+cleanupPage\s*\(/.test(mainQml),
+    'main.qml must provide a cleanupPage helper');
+  assert.ok(/cleanupPage\(page\);[\s\S]*page\.destroy\(\)/.test(mainQml),
+    'the popped page must be cleaned up before destroy()');
+  assert.ok(!/onNavigateToTransitionEnded\s*:\s*\{[\s\S]*?\.destroy\(\)/.test(mainQml),
+    'navigateTo() must not destroy pages: the destination page is live and on screen');
+});
+
+test('pages using local component types import the components directory', () => {
+  const offenders = qmlFiles(assets)
+    .filter((file) => /\b(?:FlightTime|AircraftInfo)\s*\{/.test(fs.readFileSync(file, 'utf8')))
+    .filter((file) => !/import\s+"components"/.test(fs.readFileSync(file, 'utf8')))
+    .map((file) => path.relative(assets, file));
+  assert.deepStrictEqual(offenders, [],
+    'QML files using FlightTime/AircraftInfo must import "components" or createObject() fails with "is not a type"');
 });
 
 test('SearchPage focuses the flight field once the scene is ready', () => {
@@ -256,10 +274,10 @@ function makeRunnerWithScope(body, scope) {
 function test_search_is_cancelled_on_exit() {
   const src = fs.readFileSync(path.join(assets, 'SearchPage.qml'), 'utf8');
 
-  // Cleanup must be WIRED into the page destruction hook, not just defined.
-  const destructionBody = extractBlock(src, /\bComponent\.onDestruction\s*:/);
+  // Cleanup must be a real function wired up by main.qml before destroy().
+  const destructionBody = extractBlock(src, /function\s+cleanup\s*\(\s*\)/);
   assert.ok(destructionBody,
-    'SearchPage must run cleanup in Component.onDestruction when the page is popped/destroyed');
+    'SearchPage must expose cleanup() so main.qml can run it before the page is destroyed');
 
   // Extract the real QML handlers under test.
   const doSearchBody = extractBlock(src, /function\s+doSearch\s*\(\s*\)/);
@@ -328,9 +346,9 @@ test('test_search_is_cancelled_on_exit', test_search_is_cancelled_on_exit);
 function test_repeat_is_cancelled_on_exit() {
   const src = fs.readFileSync(path.join(assets, 'FlightDetailPage.qml'), 'utf8');
 
-  const destructionBody = extractBlock(src, /\bComponent\.onDestruction\s*:/);
+  const destructionBody = extractBlock(src, /function\s+cleanup\s*\(\s*\)/);
   assert.ok(destructionBody,
-    'FlightDetailPage must run cleanup in Component.onDestruction when popped/destroyed');
+    'FlightDetailPage must expose cleanup() so main.qml can run it before the page is destroyed');
 
   const doRepeatBody = extractBlock(src, /function\s+doRepeat\s*\(\s*\)/);
   assert.ok(doRepeatBody, 'FlightDetailPage must expose doRepeat()');

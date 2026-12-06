@@ -96,6 +96,13 @@ Page {
             return;
         }
         var detail = detailDef.createObject();
+        if (!detail) {
+            // The detail document failed to load; keep the user on SearchPage
+            // with a visible message instead of silently doing nothing.
+            errorLabel.text = "Could not open flight details";
+            errorLabel.visible = true;
+            return;
+        }
         detail.flightInfo = flight;
         navigationPane.push(detail);
     }
@@ -126,9 +133,11 @@ Page {
         flightService.flightReady.connect(onFlightReady);
     }
 
-    Component.onDestruction: {
+    function cleanup() {
         // Never leave an in-flight search or a stuck loading state behind
-        // when navigating away or popping this page.
+        // when navigating away or popping this page. main.qml calls this
+        // before destroying a page because the BB10 Cascades QML engine
+        // rejects Component.onDestruction ("Non-existent attached object").
         flightService.cancelSearch();
         pendingSearch = false;
         loading = false;
