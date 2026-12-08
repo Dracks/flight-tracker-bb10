@@ -93,6 +93,13 @@ Mode.
 
 On first launch, follow the tutorial to enter your Airlabs API key in Settings.
 
+## Releasing
+
+Releases are cut from the GitHub repository: open **Actions**, choose
+**Release**, and run the workflow with a version such as `0.2.0`. The workflow
+updates `bar-descriptor.xml` and the About page, commits the bump to `main`,
+creates the `v0.2.0` tag, builds the BAR, and attaches it to a GitHub Release.
+
 ## Project layout
 
 ```text
