@@ -39,8 +39,12 @@ as the Sailfish app does.
 - `libsqlite3` 3.7.14.1 and `sqlite3.h` are present in the toolchain and on the device;
   `sqlite3` is already in the link list. 3.7 has no `ON CONFLICT ... DO UPDATE`, so use
   UPDATE-then-INSERT (or `INSERT OR REPLACE`).
-- The database must live in the app sandbox. Reuse the directory of the existing
-  `QSettings` file, which is known writable and app-private.
+- The database must live in the app sandbox. Use the application's writable data
+  directory, `<appdata>/data` (two levels above the `QSettings` file at
+  `<appdata>/data/Settings/<org>/<app>.conf`). In development installs the app's
+  group can create files in `data` (mode 2770) but not in the `Settings/<org>`
+  subdirectory (mode 2755), so creating the DB beside the `.conf` fails with
+  `SQLITE_CANTOPEN`.
 - The list is capped at 10 rows.
 
 ## Approaches considered
@@ -58,7 +62,7 @@ as the Sailfish app does.
 
 ### Storage layer — `src/recentstore.h` / `.cpp`, `class RecentStore : QObject`
 
-- Opens/creates `<QSettings dir>/recent_flights.db` and creates:
+- Opens/creates `<appdata>/data/recent_flights.db` and creates:
   ```sql
   CREATE TABLE IF NOT EXISTS recent_flights (
     flight_iata TEXT PRIMARY KEY,
@@ -108,9 +112,12 @@ as the Sailfish app does.
 - `assets/AboutPage.qml`: title "About"; logo from `asset:///icon.png`, "Flight Tracker",
   "Version 0.1.0", source URL text, "Flight data by Airlabs", "Thanks: Poetaster".
   Version is hardcoded to match `bar-descriptor.xml` (kept in one obvious place).
-- `assets/SearchPage.qml`: add "Recent searches" (`R`) and "About" (`A`) actions, with
-  `openRecents()` / `openAbout()` that cancel any in-flight search first (same reason
-  Settings does), and `searchNumber(number)` for the recents tap.
+- `assets/SearchPage.qml`: add "Recent searches" (`R`, bottom action bar) plus
+  "Settings" (`S`) and "About" (`A`, top overflow menu) actions, each with its own icon
+  so none falls back to the default gear. `openRecent()` / `openAbout()` cancel any
+  in-flight search first (same reason Settings does), and `searchNumber(number)` handles
+  the recents tap. The search input stays on the main screen; the old "Focus search"
+  action is removed.
 - `assets/main.qml` needs no change; Recent/About are stateless and are destroyed by the
   existing `onPopTransitionEnded` path.
 
@@ -119,6 +126,7 @@ as the Sailfish app does.
 | Screen        | Key | Action              |
 |---------------|-----|---------------------|
 | Search        | R   | Recent searches     |
+| Search        | S   | Settings            |
 | Search        | A   | About               |
 | Recent        | C   | Clear recents       |
 | About         | -   | Back (system)       |
@@ -141,9 +149,11 @@ Modified: `src/main.cpp`, `src/flightservice.h`, `src/flightservice.cpp`,
   `SearchPage`; the earlier `onNavigateToTransitionEnded` destroy loop does not return.
 - `./build.sh check` and `./build.sh` must pass.
 - Device: install, run a couple of searches (temporary auto-search if needed), pull
-  `recent_flights.db` and inspect it with Python's `sqlite3` to confirm dedupe, ordering,
-  and the 10-row cap; open Recent and About and confirm no QML/asset errors in the slog2
-  buffer. Remove any temporary diagnostics before the final build.
+  `<appdata>/data/recent_flights.db` and inspect it with Python's `sqlite3` to confirm
+  dedupe, ordering, and the 10-row cap (the same SQL can also be replayed against a host
+  SQLite engine without spending API calls); open Recent and About and confirm no
+  QML/asset errors in the slog2 buffer. Remove any temporary diagnostics before the final
+  build.
 
 ### Left to the builder
 

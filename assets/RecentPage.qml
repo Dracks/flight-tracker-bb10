@@ -67,6 +67,7 @@ Page {
     actions: [
         ActionItem {
             title: "Clear"
+            imageSource: "asset:///icons/ic_clear.png"
             shortcuts: [ Shortcut { key: "c" } ]
             onTriggered: {
                 recentStore.clear();

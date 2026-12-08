@@ -14,7 +14,7 @@ Page {
             topPadding: ui.du(6)
             bottomPadding: ui.du(4)
 
-            Image {
+            ImageView {
                 imageSource: "asset:///icon.png"
                 horizontalAlignment: HorizontalAlignment.Center
                 preferredWidth: ui.du(20)

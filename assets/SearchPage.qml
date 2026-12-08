@@ -205,25 +205,25 @@ Page {
 
     actions: [
         ActionItem {
-            title: "Settings"
-            ActionBar.placement: ActionBarPlacement.OnBar
-            shortcuts: [ Shortcut { key: "s" } ]
-            onTriggered: searchPage.openSettings()
-        },
-        ActionItem {
             title: "Recent searches"
+            imageSource: "asset:///icons/ic_recent.png"
+            ActionBar.placement: ActionBarPlacement.OnBar
             shortcuts: [ Shortcut { key: "r" } ]
             onTriggered: searchPage.openRecent()
         },
         ActionItem {
-            title: "About"
-            shortcuts: [ Shortcut { key: "a" } ]
-            onTriggered: searchPage.openAbout()
+            title: "Settings"
+            imageSource: "asset:///icons/ic_settings.png"
+            ActionBar.placement: ActionBarPlacement.InOverflow
+            shortcuts: [ Shortcut { key: "s" } ]
+            onTriggered: searchPage.openSettings()
         },
         ActionItem {
-            title: "Focus search"
-            shortcuts: [ Shortcut { key: "f" } ]
-            onTriggered: flightNr.requestFocus()
+            title: "About"
+            imageSource: "asset:///icons/ic_about.png"
+            ActionBar.placement: ActionBarPlacement.InOverflow
+            shortcuts: [ Shortcut { key: "a" } ]
+            onTriggered: searchPage.openAbout()
         }
     ]
 

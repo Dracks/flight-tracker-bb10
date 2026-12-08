@@ -46,6 +46,7 @@ Page {
     actions: [
         ActionItem {
             title: "Save"
+            imageSource: "asset:///icons/ic_save.png"
             ActionBar.placement: ActionBarPlacement.OnBar
             onTriggered: settingsPage.save()
         }

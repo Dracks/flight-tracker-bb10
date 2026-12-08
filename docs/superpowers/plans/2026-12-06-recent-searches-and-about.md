@@ -411,7 +411,7 @@ Relaunch with the PPS launcher. If touch input cannot be automated, temporarily 
 
 - [ ] **Step 3: Inspect the database**
 
-Pull `/accounts/1000/appdata/<app>/data/Settings/org.dracks/recent_flights.db` to the host and query it with Python:
+Pull `/accounts/1000/appdata/<app>/data/recent_flights.db` to the host and query it with Python:
 ```
 python3 - <<'PY'
 import sqlite3

@@ -40,10 +40,18 @@ const char *const CLEAR_SQL = "DELETE FROM recent_flights";
 
 QString databasePath()
 {
-    // Keep the database beside the existing settings file: that directory is
-    // already created and writable inside the application sandbox.
+    // QSettings places its file in <appdata>/data/Settings/org.dracks. Keep the
+    // database in <appdata>/data instead: that is the application's writable
+    // data directory. In development installs the app runs as the developer
+    // user in the app's group; it can create files in <appdata>/data (mode
+    // 2770) but not in the Settings subdirectory (mode 2755), where creating a
+    // database beside the .conf fails with SQLITE_CANTOPEN.
     QSettings settings("org.dracks", "FlightTracker");
     QDir dir = QFileInfo(settings.fileName()).absoluteDir();
+    if (!dir.cdUp() || !dir.cdUp()) {
+        // Unexpected layout: fall back to the settings directory.
+        dir = QFileInfo(settings.fileName()).absoluteDir();
+    }
     dir.mkpath(".");
     return dir.filePath("recent_flights.db");
 }

@@ -46,6 +46,20 @@ test('RecentStore survives a failed open', () => {
     'every DB operation must guard a failed open instead of crashing');
 });
 
+test('RecentStore keeps the DB in the writable app data directory', () => {
+  const start = source.indexOf('QString databasePath()');
+  assert.ok(start >= 0, 'recentstore.cpp must define databasePath()');
+  const body = source.slice(start, source.indexOf('RecentStore::RecentStore'));
+  // QSettings stores points at <appdata>/data/Settings/<org>/<app>.conf.
+  // In development installs the app group can create files in <appdata>/data
+  // (mode 2770) but not in the Settings subdirectory (mode 2755), so a DB
+  // created beside the .conf fails with SQLITE_CANTOPEN. Climb out of Settings.
+  const climbs = (body.match(/cdUp\s*\(/g) || []).length;
+  assert.ok(climbs >= 2,
+    'databasePath() must climb two levels from the settings dir to the writable data dir');
+  assert.ok(/recent_flights\.db/.test(body));
+});
+
 test('build includes the new sources and runs moc over the header', () => {
   assert.ok(/src\/recentstore\.cpp/.test(cmake));
   assert.ok(/src\/recentstore\.h/.test(cmake));
@@ -118,4 +132,61 @@ test('SearchPage opens About', () => {
   assert.ok(/function\s+openAbout\s*\(/.test(searchQml));
   assert.ok(/source:\s*"AboutPage\.qml"/.test(searchQml));
   assert.ok(/title:\s*"About"/.test(searchQml));
+});
+
+test('SearchPage puts Recent on the bar, Settings/About in overflow, with distinct icons', () => {
+  const actions = searchQml.slice(searchQml.indexOf('actions:'),
+    searchQml.indexOf('attachedObjects:'));
+  const blocks = actions.split('ActionItem').slice(1);
+  const block = (title) => blocks.find((b) =>
+    new RegExp('title:\\s*"' + title + '"').test(b)) || '';
+
+  const recent = block('Recent searches');
+  assert.ok(/ActionBar\.placement:\s*ActionBarPlacement\.OnBar/.test(recent),
+    'Recent searches belongs on the bottom action bar');
+  assert.ok(/imageSource:\s*"asset:\/\/\/icons\/ic_recent\.png"/.test(recent),
+    'Recent searches needs its own icon');
+
+  const settings = block('Settings');
+  assert.ok(/ActionBar\.placement:\s*ActionBarPlacement\.InOverflow/.test(settings),
+    'Settings belongs in the top overflow menu');
+  assert.ok(/imageSource:\s*"asset:\/\/\/icons\/ic_settings\.png"/.test(settings),
+    'Settings needs its own icon');
+
+  const about = block('About');
+  assert.ok(/ActionBar\.placement:\s*ActionBarPlacement\.InOverflow/.test(about),
+    'About belongs in the top overflow menu');
+  assert.ok(/imageSource:\s*"asset:\/\/\/icons\/ic_about\.png"/.test(about),
+    'About needs its own icon');
+
+  assert.ok(!/Focus search/.test(actions),
+    'the Focus search action was dropped in favour of the search input on the main screen');
+  for (const name of ['ic_recent', 'ic_settings', 'ic_about']) {
+    assert.ok(fs.existsSync(path.join(assets, 'icons', name + '.png')),
+      name + '.png must be packaged in assets/icons');
+  }
+});
+
+test('every action uses its own icon so none falls back to the default gear', () => {
+  const files = fs.readdirSync(assets).filter((f) => f.endsWith('.qml'));
+  let count = 0;
+  for (const file of files) {
+    const src = fs.readFileSync(path.join(assets, file), 'utf8');
+    const parts = src.split('ActionItem');
+    for (let i = 1; i < parts.length; i++) {
+      count++;
+      const m = parts[i].match(/imageSource:\s*"asset:\/\/\/([^"]+)"/);
+      assert.ok(m, file + ': every ActionItem needs an imageSource');
+      assert.ok(fs.existsSync(path.join(assets, m[1])),
+        file + ': missing icon asset ' + m[1]);
+    }
+  }
+  assert.ok(count >= 7, 'expected all page actions to be covered');
+});
+
+test('AboutPage uses the Cascades ImageView type for the logo', () => {
+  // bb.cascades has no `Image` element; the document fails to load with
+  // "Image is not a type" and the About action silently shows an error.
+  assert.ok(/ImageView\s*\{/.test(aboutQml), 'the logo must use ImageView');
+  assert.ok(!/^\s*Image\s*\{/m.test(aboutQml), 'Image is not a Cascades type on BB10');
 });

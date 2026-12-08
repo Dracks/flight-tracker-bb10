@@ -56,6 +56,7 @@ Page {
     actions: [
         ActionItem {
             title: "Settings"
+            imageSource: "asset:///icons/ic_settings.png"
             ActionBar.placement: ActionBarPlacement.OnBar
             shortcuts: [ Shortcut { key: "s" } ]
             onTriggered: tutorialPage.openSettings()

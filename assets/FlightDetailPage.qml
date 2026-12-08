@@ -157,17 +157,20 @@ Page {
     actions: [
         ActionItem {
             title: "Repeat search"
+            imageSource: "asset:///icons/ic_repeat.png"
             ActionBar.placement: ActionBarPlacement.OnBar
             shortcuts: [ Shortcut { key: "r" } ]
             onTriggered: detailPage.doRepeat()
         },
         ActionItem {
             title: "Back"
+            imageSource: "asset:///icons/ic_back.png"
             shortcuts: [ Shortcut { key: "b" } ]
             onTriggered: navigationPane.pop()
         },
         ActionItem {
             title: "Settings"
+            imageSource: "asset:///icons/ic_settings.png"
             shortcuts: [ Shortcut { key: "s" } ]
             onTriggered: detailPage.openSettings()
         }
