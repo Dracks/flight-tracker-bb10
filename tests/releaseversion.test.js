@@ -24,6 +24,7 @@ function fixture(version) {
     '<?xml version="1.0"?>\n<qnx>\n' +
     '  <id>es.jaumesingla.flighttracker</id>\n' +
     '  <versionNumber>' + version + '</versionNumber>\n' +
+    '  <buildId>42</buildId>\n' +
     '</qnx>\n');
   fs.writeFileSync(path.join(root, 'assets', 'AboutPage.qml'),
     'Label {\n    text: "Version ' + version + '"\n}\n');
@@ -57,8 +58,12 @@ test('prepare-release.sh bumps the descriptor and About version', () => {
     assert.strictEqual(result.stdout.trim(), '0.2.0');
     assert.strictEqual(descriptorVersion(root), '0.2.0');
     assert.ok(aboutText(root).includes('Version 0.2.0'));
-    assert.ok(fs.readFileSync(path.join(root, 'bar-descriptor.xml'), 'utf8')
-      .includes('<id>es.jaumesingla.flighttracker</id>'));
+    const descriptor = fs.readFileSync(path.join(root, 'bar-descriptor.xml'), 'utf8');
+    assert.ok(descriptor.includes('<id>es.jaumesingla.flighttracker</id>'));
+    assert.ok(descriptor.includes('<buildId>42</buildId>'), 'buildId must be untouched');
+    assert.deepStrictEqual(
+      fs.readdirSync(root).filter((name) => name.includes('bar-descriptor.xml.')),
+      [], 'no temporary files should remain');
   } finally {
     cleanup(root);
   }
@@ -77,7 +82,7 @@ test('prepare-release.sh accepts a leading v and normalises it', () => {
 });
 
 test('prepare-release.sh rejects malformed versions without changing files', () => {
-  for (const version of ['', '1.2', '1.2.3.4', '1..3', 'abc', '*', '1.2.x']) {
+  for (const version of ['', '1.2', '1.2.3.4', '1..3', 'abc', '*', '1.2.x', 'v1.2', '0.1.00', '00.2.0']) {
     const root = fixture('0.1.0');
     try {
       const result = run(root, version);
@@ -91,7 +96,7 @@ test('prepare-release.sh rejects malformed versions without changing files', () 
 });
 
 test('prepare-release.sh rejects equal and lower versions', () => {
-  for (const version of ['0.1.0', '0.0.9']) {
+  for (const version of ['0.1.0', 'v0.1.0', '0.0.9']) {
     const root = fixture('0.1.0');
     try {
       const result = run(root, version);
@@ -127,4 +132,23 @@ test('prepare-release.sh fails when the About page is missing', () => {
   } finally {
     cleanup(root);
   }
+});
+
+test('prepare-release.sh leaves the descriptor alone when the About label is missing', () => {
+  const root = fixture('0.1.0');
+  try {
+    fs.writeFileSync(path.join(root, 'assets', 'AboutPage.qml'),
+      'Label {\n    text: "Version beta"\n}\n');
+    const result = run(root, '0.2.0');
+    assert.strictEqual(result.status, 1, result.stderr);
+    assert.strictEqual(descriptorVersion(root), '0.1.0', 'descriptor must not change');
+    assert.ok(aboutText(root).includes('Version beta'), 'About page must not change');
+  } finally {
+    cleanup(root);
+  }
+});
+
+test('prepare-release.sh requires a version argument', () => {
+  const result = spawnSync(script, [], { encoding: 'utf8' });
+  assert.strictEqual(result.status, 2, result.stderr);
 });

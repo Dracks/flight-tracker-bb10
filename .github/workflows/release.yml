@@ -27,6 +27,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Set up Node
         uses: actions/setup-node@v4
@@ -73,13 +74,26 @@ jobs:
       - name: Build BAR
         run: ./build.sh
 
+      - name: Upload BAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: flight-tracker-bar-${{ steps.version.outputs.tag }}
+          path: build/*.bar
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Tag and push
         env:
+          GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.version.outputs.tag }}
         run: |
           set -euo pipefail
+          # The checkout keeps no credentials (the build container mounts .git),
+          # so authenticate only now, after the build has finished.
+          auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')
           git tag -a "$TAG" -m "$TAG"
-          git push --atomic origin "HEAD:main" "refs/tags/$TAG"
+          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" \
+            push --atomic origin "HEAD:main" "refs/tags/$TAG"
 
       - name: Create release
         env:
