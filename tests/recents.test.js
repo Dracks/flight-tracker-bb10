@@ -118,10 +118,13 @@ test('SearchPage opens Recent and can run a search by number', () => {
 });
 
 const aboutQml = fs.readFileSync(path.join(assets, 'AboutPage.qml'), 'utf8');
+const descriptor = fs.readFileSync(path.join(root, 'bar-descriptor.xml'), 'utf8');
+const descriptorVersion = descriptor.match(/<versionNumber>\s*([^<\s]+)\s*<\/versionNumber>/)[1];
 
 test('AboutPage shows the app, version, source, and credits', () => {
   assert.ok(/Flight Tracker/.test(aboutQml));
-  assert.ok(/0\.1\.0/.test(aboutQml));
+  assert.ok(aboutQml.includes('Version ' + descriptorVersion),
+    'About page version must match bar-descriptor.xml');
   assert.ok(/github\.com\/Dracks\/flight-tracker-bb10/.test(aboutQml));
   assert.ok(/Airlabs/.test(aboutQml));
   assert.ok(!/QuickLaunch/.test(aboutQml),

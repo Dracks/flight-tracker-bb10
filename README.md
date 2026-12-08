@@ -93,6 +93,25 @@ Mode.
 
 On first launch, follow the tutorial to enter your Airlabs API key in Settings.
 
+## Releasing
+
+Releases are cut from the GitHub repository with the **Release** workflow. It
+must run from `main`, and the version must be greater than the current
+`<versionNumber>` in `bar-descriptor.xml`, formatted `X.Y.Z` (an optional
+leading `v` is accepted). The `vX.Y.Z` tag must not already exist.
+
+1. Open **Actions**, choose **Release**, click **Run workflow**, keep `main`
+   selected, and enter the version, for example `0.2.0`.
+2. The workflow updates `bar-descriptor.xml` and the About page, runs the
+   tests, builds the BAR, commits `chore(release): v0.2.0`, pushes the commit
+   and tag atomically, and attaches `es.jaumesingla.flighttracker.bar` to a
+   GitHub Release with generated notes.
+
+The workflow pushes to `main`, so branch protection must allow the GitHub
+Actions bot. If the **Create release** step fails after the push, the BAR is
+still saved as a run artifact: download it and create the release manually
+with `gh release create vX.Y.Z <bar> --verify-tag --generate-notes`.
+
 ## Project layout
 
 ```text
