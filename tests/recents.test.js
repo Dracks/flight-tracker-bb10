@@ -122,7 +122,7 @@ const aboutQml = fs.readFileSync(path.join(assets, 'AboutPage.qml'), 'utf8');
 test('AboutPage shows the app, version, source, and credits', () => {
   assert.ok(/Flight Tracker/.test(aboutQml));
   assert.ok(/0\.1\.0/.test(aboutQml));
-  assert.ok(/gitlab\.com\/dracks\/flight-tracker-slx/.test(aboutQml));
+  assert.ok(/github\.com\/Dracks\/flight-tracker-bb10/.test(aboutQml));
   assert.ok(/Airlabs/.test(aboutQml));
   assert.ok(!/QuickLaunch/.test(aboutQml),
     'do not copy the Sailfish About page\'s stray QuickLaunch line');

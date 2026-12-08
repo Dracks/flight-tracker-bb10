@@ -41,14 +41,10 @@ Page {
             }
 
             Label {
-                text: "https://gitlab.com/dracks/flight-tracker-slx"
+                text: "https://github.com/Dracks/flight-tracker-bb10"
                 multiline: true
             }
 
-            Label {
-                text: "Thanks: Poetaster"
-                topMargin: ui.du(4)
-            }
         }
     }
 }

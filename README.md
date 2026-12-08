@@ -1,0 +1,116 @@
+# Flight Tracker for BlackBerry 10
+
+A native BlackBerry 10 flight tracker built with Cascades. Search a flight by
+its IATA number (for example `VY1812`) and see status, times, delays, gates,
+terminals, and aircraft information.
+
+This is a port of [Flight Tracker for Sailfish OS](https://gitlab.com/dracks/flight-tracker-slx).
+The original app is written with Qt 5 and Silica; this port keeps the same flow
+and data model but uses Qt 4.8 and the BlackBerry 10 Cascades UI, so it does not
+try to reproduce the Sailfish visuals pixel for pixel.
+
+- **This repository:** <https://github.com/Dracks/flight-tracker-bb10>
+- **Original Sailfish OS app:** <https://gitlab.com/dracks/flight-tracker-slx>
+
+## Features
+
+- **Flight search** by IATA flight number, from the on-screen keyboard or a
+  hardware keyboard (`Enter` submits; action items have single-key shortcuts).
+- **Flight details** with flight number and status, departure and arrival
+  cities, actual/estimated/scheduled times in the device's timezone, delays,
+  terminal and gate, aircraft type and registration when available, and the
+  last-updated time.
+- **Recent searches** backed by SQLite: the last 10 successful searches are
+  kept, tap one to search again, or clear the list.
+- **Settings** for the Airlabs API key, stored with `QSettings`.
+- **First-run tutorial** when no API key is configured, with a link to Settings.
+- **About page** with the version, the Airlabs data credit, and a link to this
+  repository.
+
+Flight data comes from [Airlabs](https://airlabs.co/). The free personal plan
+requires an API key, which you enter in the app's Settings screen.
+
+## Screenshots
+
+Device screenshots are collected in [`screenshots/`](screenshots/). See
+[`screenshots/README.md`](screenshots/README.md) for the list of expected
+files. The screens are Search, Recent searches, Flight detail, Tutorial,
+Settings, and About.
+
+## Requirements
+
+- A BlackBerry 10 device running 10.3.x (ARMv7).
+- Docker or Podman on the build machine. The build uses the containerized
+  [BlackBerry 10 toolchain](https://github.com/XIAZY/blackberry10-toolchain)
+  image, so no local BB10 SDK installation is needed.
+- An Airlabs API key for actual flight lookups.
+
+## Build
+
+From the repository root:
+
+```sh
+./build.sh
+```
+
+The packaged app is written to:
+
+```text
+build/es.jaumesingla.flighttracker.bar
+```
+
+Other build actions:
+
+```sh
+./build.sh check     # validate CMake and bar-descriptor.xml
+./build.sh compile   # compile only
+./build.sh clean     # remove generated output
+```
+
+The wrapper pulls `ghcr.io/xiazy/blackberry10-toolchain:latest` unless
+`BB10_BUILDER_IMAGE` is set.
+
+## Install
+
+On a phone in Development Mode, use `blackberry-deploy` from the toolchain:
+
+```sh
+blackberry-deploy -installApp <device-ip> -password <password> \
+    build/es.jaumesingla.flighttracker.bar
+```
+
+On a rooted phone, the phone's own installer is preferred (no Development Mode
+password, no Java on the host). `install-rooted.sh` comes from the toolchain
+repository:
+
+```sh
+install-rooted.sh root@<device-ip> build/es.jaumesingla.flighttracker.bar
+```
+
+Then open **Flight Tracker** from the app grid. Avoid
+`blackberry-deploy -launchApp`, which needs the package name and Development
+Mode.
+
+On first launch, follow the tutorial to enter your Airlabs API key in Settings.
+
+## Project layout
+
+```text
+assets/          Cascades QML pages and shared components
+src/             C++ service layer (Airlabs requests, settings, recents)
+tests/           Host-side Node tests for logic and QML wiring
+bar-descriptor.xml
+CMakeLists.txt
+build.sh         Containerized build and packaging
+screenshots/     Device screenshots (see its README)
+```
+
+## Credits and license
+
+- Flight data by [Airlabs](https://airlabs.co/).
+- Original Sailfish OS app: <https://gitlab.com/dracks/flight-tracker-slx>.
+- This BlackBerry 10 port: <https://github.com/Dracks/flight-tracker-bb10>.
+
+This port follows the original app's GNU General Public License v3. See the
+[original repository](https://gitlab.com/dracks/flight-tracker-slx) for the full
+license text.
