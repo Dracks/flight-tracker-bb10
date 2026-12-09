@@ -32,10 +32,16 @@ requires an API key, which you enter in the app's Settings screen.
 
 ## Screenshots
 
-Device screenshots are collected in [`screenshots/`](screenshots/). See
-[`screenshots/README.md`](screenshots/README.md) for the list of expected
-files. The screens are Search, Recent searches, Flight detail, Tutorial,
-Settings, and About.
+| Search | Recent searches |
+| --- | --- |
+| ![Search screen](screenshots/search.png) | ![Recent searches screen](screenshots/recent.png) |
+
+| Flight detail | About |
+| --- | --- |
+| ![Flight detail screen](screenshots/flight-detail.png) | ![About screen](screenshots/about.png) |
+
+More details about the expected screenshots are in
+[`screenshots/README.md`](screenshots/README.md).
 
 ## Requirements
 
