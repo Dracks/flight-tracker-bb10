@@ -12,35 +12,34 @@ Page {
     property bool hasUpdatedTimestamp: FlightLogic.hasUpdatedTimestamp(flightInfo)
 
     titleBar: TitleBar {
-        title: "Flight " + detailPage.field("flight_iata")
+        title: "Flight details"
     }
 
     content: ScrollView {
         Container {
             leftPadding: ui.du(4)
             rightPadding: ui.du(4)
-            topPadding: ui.du(4)
+            topPadding: ui.du(3)
+            bottomPadding: ui.du(4)
 
             Container {
-                layout: StackLayout {
-                    orientation: LayoutOrientation.LeftToRight
-                }
+                horizontalAlignment: HorizontalAlignment.Fill
+                bottomMargin: ui.du(2)
+                layout: DockLayout {}
 
                 Label {
                     text: "Flight " + detailPage.field("flight_iata")
                     textStyle.fontSize: FontSize.XLarge
+                    horizontalAlignment: HorizontalAlignment.Left
                     verticalAlignment: VerticalAlignment.Center
                 }
-                Container {
-                    preferredWidth: ui.du(2)
-                    preferredHeight: ui.du(2)
+                Label {
+                    text: detailPage.field("status")
+                    textStyle.fontSize: FontSize.Large
+                    textStyle.color: detailPage.statusColor()
+                    horizontalAlignment: HorizontalAlignment.Right
                     verticalAlignment: VerticalAlignment.Center
-                    background: detailPage.statusColor()
                 }
-            }
-
-            Label {
-                text: "Status: " + detailPage.field("status")
             }
 
             Label {
@@ -61,15 +60,29 @@ Page {
                 prefix: "dep"
                 sectionTitle: "Departure"
             }
+            Divider {
+                topMargin: ui.du(2)
+                bottomMargin: ui.du(2)
+            }
             FlightTime {
                 flightInfo: detailPage.flightInfo
                 prefix: "arr"
                 sectionTitle: "Arrival"
             }
+            Divider {
+                visible: !!(detailPage.flightInfo && detailPage.flightInfo.aircraft_icao)
+                topMargin: ui.du(2)
+                bottomMargin: ui.du(2)
+            }
             AircraftInfo {
                 flightInfo: detailPage.flightInfo
             }
             Label {
+                horizontalAlignment: HorizontalAlignment.Fill
+                textStyle.textAlign: TextAlign.Center
+                textStyle.fontSize: FontSize.Small
+                textStyle.color: Color.create("#7f8c8d")
+                topMargin: ui.du(3)
                 visible: detailPage.updatedLabel !== "" && detailPage.hasUpdatedTimestamp
                 text: "Updated on: " + detailPage.updatedLabel
             }

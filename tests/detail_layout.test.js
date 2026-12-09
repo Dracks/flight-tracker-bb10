@@ -80,3 +80,40 @@ test('InfoRow puts the label left and a wrapping value right', () => {
   assert.ok(/textStyle\.textAlign:\s*TextAlign\.Right/.test(src),
     'wrapped values must stay right-aligned');
 });
+
+test('FlightDetailPage has a content header instead of a duplicate Status line', () => {
+  const src = qml('FlightDetailPage.qml');
+  assert.ok(/title:\s*"Flight details"/.test(src),
+    'the title bar must not repeat the flight number');
+  assert.ok(/text:\s*"Flight "\s*\+\s*detailPage\.field\("flight_iata"\)/.test(src),
+    'the content header must show the flight number');
+  assert.ok(/text:\s*detailPage\.field\("status"\)/.test(src),
+    'the content header must show the status word');
+  assert.ok(/textStyle\.color:\s*detailPage\.statusColor\(\)/.test(src),
+    'the status word must use the status colour');
+  assert.ok(!/Status:\s*/.test(src),
+    'the duplicate "Status:" line must be removed');
+});
+
+test('FlightDetailPage separates the three groups with two dividers', () => {
+  const src = qml('FlightDetailPage.qml');
+  const dividers = src.match(/\bDivider\s*\{/g) || [];
+  assert.strictEqual(dividers.length, 2,
+    'expected departure/arrival and arrival/aircraft dividers, found ' + dividers.length);
+});
+
+test('the updated footer is centred, muted, and hidden without a timestamp', () => {
+  const src = qml('FlightDetailPage.qml');
+  const labels = src.match(/\bLabel\s*\{[^}]*\}/g) || [];
+  const footers = labels.filter((block) => block.indexOf('Updated on:') !== -1);
+  assert.strictEqual(footers.length, 1, 'expected exactly one updated footer label');
+  const footer = footers[0];
+  assert.ok(/horizontalAlignment:\s*HorizontalAlignment\.Fill/.test(footer),
+    'the footer must span the page width so its text can centre');
+  assert.ok(/textStyle\.textAlign:\s*TextAlign\.Center/.test(footer),
+    'the footer must be centred');
+  assert.ok(/visible:\s*detailPage\.updatedLabel\s*!==\s*""/.test(footer),
+    'the footer must not render "Updated on: " with an empty value');
+  assert.ok(/hasUpdatedTimestamp/.test(footer),
+    'visibility must consider whether a timestamp is present');
+});
