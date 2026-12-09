@@ -2,7 +2,7 @@
 <qnx xmlns="http://www.qnx.com/schemas/application/1.0">
     <id>es.jaumesingla.flighttracker</id>
     <name>Flight Tracker</name>
-    <versionNumber>0.1.0</versionNumber>
+    <versionNumber>1.0.0</versionNumber>
     <buildId>1</buildId>
     <description>Flight tracker for BlackBerry 10.</description>
     <author>dracks</author>
