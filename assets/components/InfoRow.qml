@@ -18,6 +18,9 @@ Container {
     }
     Label {
         text: infoRow.value
+        layoutProperties: StackLayoutProperties {
+            spaceQuota: 1
+        }
         horizontalAlignment: HorizontalAlignment.Fill
         verticalAlignment: VerticalAlignment.Top
         leftMargin: ui.du(1)
