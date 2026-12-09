@@ -6,6 +6,7 @@ Container {
     property variant flightInfo: ({})
 
     visible: !!(flightInfo && flightInfo.aircraft_icao)
+    horizontalAlignment: HorizontalAlignment.Fill
 
     function field(name) {
         var value = flightInfo ? flightInfo[name] : undefined;
@@ -15,23 +16,33 @@ Container {
         return value;
     }
 
-    Label {
-        text: "Airplane info"
-        textStyle.fontWeight: FontWeight.Bold
+    Header {
+        title: "Airplane info"
+        mode: HeaderMode.Plain
     }
-    Label {
-        text: "Code: " + aircraftInfo.field("aircraft_icao")
+    InfoRow {
+        label: "Code"
+        value: aircraftInfo.field("aircraft_icao")
+        topMargin: ui.du(1)
     }
-    Label {
-        text: "Model: " + aircraftInfo.field("model")
+    InfoRow {
+        label: "Model"
+        value: aircraftInfo.field("model")
+        topMargin: ui.du(1)
     }
-    Label {
-        text: "Type: " + aircraftInfo.field("type")
+    InfoRow {
+        label: "Type"
+        value: aircraftInfo.field("type")
+        topMargin: ui.du(1)
     }
-    Label {
-        text: "Engine: " + aircraftInfo.field("engine") + " (" + aircraftInfo.field("engine_count") + ")"
+    InfoRow {
+        label: "Engine"
+        value: aircraftInfo.field("engine") + " (" + aircraftInfo.field("engine_count") + ")"
+        topMargin: ui.du(1)
     }
-    Label {
-        text: "Aircraft age: " + aircraftInfo.field("age")
+    InfoRow {
+        label: "Aircraft age"
+        value: aircraftInfo.field("age")
+        topMargin: ui.du(1)
     }
 }

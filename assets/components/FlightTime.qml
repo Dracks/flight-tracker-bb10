@@ -8,32 +8,49 @@ Container {
     property string prefix: "dep"
     property string sectionTitle: "Departure"
 
+    horizontalAlignment: HorizontalAlignment.Fill
+
     function cityText() {
         var city = flightInfo ? flightInfo[prefix + "_city"] : "";
         return city ? city : "unknown";
     }
 
-    Label {
-        text: flightTime.sectionTitle
-        textStyle.fontWeight: FontWeight.Bold
+    Header {
+        title: flightTime.sectionTitle
+        mode: HeaderMode.Plain
     }
     Label {
-        text: flightTime.cityText()
+        horizontalAlignment: HorizontalAlignment.Fill
+        textStyle.textAlign: TextAlign.Center
         textStyle.fontSize: FontSize.Large
+        topMargin: ui.du(1)
+        text: flightTime.cityText()
     }
     Label {
-        text: FlightLogic.timeText(flightTime.flightInfo, flightTime.prefix)
+        horizontalAlignment: HorizontalAlignment.Fill
+        textStyle.textAlign: TextAlign.Center
         textStyle.fontSize: FontSize.XXLarge
+        text: FlightLogic.timeText(flightTime.flightInfo, flightTime.prefix)
     }
     Label {
+        horizontalAlignment: HorizontalAlignment.Fill
+        textStyle.textAlign: TextAlign.Center
+        textStyle.fontSize: FontSize.Small
+        textStyle.color: Color.create("#7f8c8d")
         text: FlightLogic.timeKind(flightTime.flightInfo, flightTime.prefix)
     }
     Label {
+        horizontalAlignment: HorizontalAlignment.Fill
+        textStyle.textAlign: TextAlign.Center
+        textStyle.color: Color.create("#c0392b")
+        topMargin: ui.du(1)
         visible: text !== ""
         text: FlightLogic.delayText(flightTime.flightInfo, flightTime.prefix)
-        textStyle.color: Color.create("#c0392b")
     }
     Label {
+        horizontalAlignment: HorizontalAlignment.Fill
+        textStyle.textAlign: TextAlign.Center
+        topMargin: ui.du(1)
         visible: text !== ""
         text: FlightLogic.gateText(flightTime.flightInfo, flightTime.prefix)
     }
