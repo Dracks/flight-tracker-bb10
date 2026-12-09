@@ -50,7 +50,10 @@ test('FlightTime groups its fields under a plain section header', () => {
 });
 
 test('FlightTime centres city, time, kind, delay, and gate', () => {
-  const centred = blocks(flightTime, 'Label').filter((block) =>
+  const labels = blocks(flightTime, 'Label');
+  assert.strictEqual(labels.length, 5,
+    'expected exactly five text labels, found ' + labels.length);
+  const centred = labels.filter((block) =>
     /horizontalAlignment:\s*HorizontalAlignment\.Fill/.test(block) &&
     /textStyle\.textAlign:\s*TextAlign\.Center/.test(block));
   assert.strictEqual(centred.length, 5,
