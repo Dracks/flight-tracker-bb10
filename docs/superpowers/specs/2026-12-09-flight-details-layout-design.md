@@ -49,8 +49,8 @@ from the original rather than towards it.
   platform-specific and a fake dot or glyph would not be native on BB10.
 - Outer container: `ui.du(4)` left/right, `ui.du(3)` top, `ui.du(4)` bottom.
 - Section separation: native `Divider` between Departure and Arrival, and
-  between Arrival and Airplane info. Section titles use
-  `Header { mode: HeaderMode.Plain }`.
+  between Arrival and Airplane info; the second divider hides when there is no
+  aircraft block. Section titles use `Header { mode: HeaderMode.Plain }`.
 - Footer: one centred `Label` reading `Updated on: ` plus `updatedLabel`, small
   and muted, visible only when `updatedLabel !== ""` and
   `hasUpdatedTimestamp`. This keeps the existing test contract.
@@ -66,8 +66,10 @@ from the original rather than towards it.
 ### `AircraftInfo.qml`
 
 - `Header` titled `Airplane info`.
-- Five `DockLayout` rows: label docked left in muted grey, value docked right.
-  Keeps the current visibility rule on `aircraft_icao`.
+- Five key/value rows laid out as a horizontal stack: label on the left in
+  muted grey, value right-aligned and allowed to wrap, so long model or engine
+  strings cannot overlap the label. Keeps the current visibility rule on
+  `aircraft_icao`.
 
 ### Shared
 
