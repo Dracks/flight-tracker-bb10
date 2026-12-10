@@ -30,7 +30,7 @@ Page {
             }
 
             Label {
-                text: "Version 1.0.0"
+                text: "Version 1.1.0"
                 horizontalAlignment: HorizontalAlignment.Center
             }
 
