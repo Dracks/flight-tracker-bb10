@@ -26,3 +26,25 @@ test('network errors never surface QNetworkReply::errorString()', () => {
   assert.ok(!/->errorString\s*\(\s*\)/.test(source),
     'errorString() embeds the request URL, including api_key, in the visible error label');
 });
+
+test('the API key is lower-cased before it is saved', () => {
+  const saveBody = source.slice(
+    source.indexOf('void FlightService::setApiKey'),
+    source.indexOf('void FlightService::searchFlight'));
+  const normalizeAt = saveBody.indexOf('toLower');
+  const persistAt = saveBody.indexOf('m_settings.setValue');
+  assert.ok(normalizeAt >= 0,
+    'BlackBerry auto-capitalises the first character typed into the field');
+  assert.ok(persistAt > normalizeAt,
+    'the key must be lower-cased before it is written to QSettings');
+  assert.ok(/m_apiKey\s*=\s*normalized/.test(saveBody),
+    'the in-memory key must match the stored key');
+});
+
+test('the API key loaded from settings is normalized too', () => {
+  const ctorBody = source.slice(
+    source.indexOf('FlightService::FlightService'),
+    source.indexOf('QString FlightService::apiKey'));
+  assert.ok(/toLower\s*\(\s*\)/.test(ctorBody),
+    'a key saved by an older build could still have an auto-capitalised first character');
+});

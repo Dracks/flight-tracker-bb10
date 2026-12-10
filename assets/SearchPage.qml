@@ -209,6 +209,7 @@ Page {
             imageSource: "asset:///icons/ic_recent.png"
             ActionBar.placement: ActionBarPlacement.OnBar
             shortcuts: [ Shortcut { key: "r" } ]
+            enabled: recentStore.recentLimit > 0 && recentStore.recents.length > 0
             onTriggered: searchPage.openRecent()
         },
         ActionItem {

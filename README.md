@@ -20,9 +20,11 @@ try to reproduce the Sailfish visuals pixel for pixel.
   cities, actual/estimated/scheduled times in the device's timezone, delays,
   terminal and gate, aircraft type and registration when available, and the
   last-updated time.
-- **Recent searches** backed by SQLite: the last 10 successful searches are
-  kept, tap one to search again, or clear the list.
-- **Settings** for the Airlabs API key, stored with `QSettings`.
+- **Recent searches** backed by SQLite: choose to keep 0, 10, 20, or 50
+  successful searches (10 by default), tap one to search again, or clear the
+  list. Keeping 0 hides the Recent searches action.
+- **Settings** for the Airlabs API key (stored lower-cased) and the recent-search
+  limit, stored with `QSettings`.
 - **First-run tutorial** when no API key is configured, with a link to Settings.
 - **About page** with the version, the Airlabs data credit, and a link to this
   repository.
