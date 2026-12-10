@@ -26,12 +26,52 @@ test('RecentStore exposes recents, record, clear to QML', () => {
   assert.ok(/Q_INVOKABLE\s+void\s+clear\s*\(\s*\)/.test(header));
 });
 
-test('RecentStore schema and 10-row cap', () => {
+test('RecentStore schema and configurable cap', () => {
   assert.ok(/CREATE TABLE IF NOT EXISTS recent_flights/.test(source));
   assert.ok(/flight_iata\s+TEXT\s+PRIMARY KEY/.test(source));
   assert.ok(/last_searched\s+INTEGER\s+NOT NULL/.test(source));
   assert.ok(/search_count\s+INTEGER\s+NOT NULL/.test(source));
-  assert.ok(/ORDER BY\s+last_searched\s+DESC\s+LIMIT\s+10/.test(source));
+  assert.ok(/ORDER BY\s+last_searched\s+DESC\s+LIMIT\s+\?/.test(source));
+  assert.ok(!/LIMIT\s+10/.test(source), 'the cap must come from configuration, not a literal');
+});
+
+test('RecentStore exposes a configurable recents limit to QML', () => {
+  assert.ok(/Q_PROPERTY\s*\(\s*int\s+recentLimit\s+READ\s+recentLimit\s+WRITE\s+setRecentLimit\s+NOTIFY\s+recentLimitChanged\s*\)/.test(header));
+  assert.ok(/int\s+recentLimit\s*\(\s*\)\s*const/.test(header));
+  assert.ok(/void\s+setRecentLimit\s*\(\s*int/.test(header));
+  assert.ok(/void\s+recentLimitChanged\s*\(\s*\)/.test(header));
+});
+
+test('RecentStore persists the limit with a default of 10', () => {
+  assert.ok(/recents\/limit/.test(source));
+  assert.ok(/DEFAULT_RECENT_LIMIT\s*=\s*10/.test(source));
+  assert.ok(/MIN_RECENT_LIMIT\s*=\s*0/.test(source), 'zero must be allowed to turn recents off');
+  assert.ok(/MAX_RECENT_LIMIT\s*=\s*50/.test(source));
+  assert.ok(/m_settings\.setValue\s*\(\s*LIMIT_SETTINGS_KEY/.test(source));
+});
+
+test('the recents query and prune use the configured limit', () => {
+  const prune = source.slice(
+    source.indexOf('const char *const PRUNE_SQL'),
+    source.indexOf('const char *const CLEAR_SQL'));
+  assert.ok(/LIMIT\s+\?/.test(prune), 'prune must use the configured row count');
+  assert.ok(!/LIMIT\s+10/.test(prune));
+  const select = source.slice(
+    source.indexOf('const char *const SELECT_SQL'),
+    source.indexOf('const char *const TOUCH_SQL'));
+  assert.ok(/LIMIT\s+\?/.test(select), 'the recents query must use the configured row count');
+  assert.ok(/sqlite3_bind_int\s*\(\s*stmt\s*,\s*1\s*,\s*m_recentLimit\s*\)/.test(source),
+    'the configured limit must be bound, not concatenated');
+});
+
+test('changing the limit clamps, persists, and prunes immediately', () => {
+  const start = source.indexOf('void RecentStore::setRecentLimit');
+  assert.ok(start >= 0, 'recentstore.cpp must define setRecentLimit');
+  const body = source.slice(start, source.indexOf('void RecentStore::record'));
+  assert.ok(/qBound|qMax|qMin/.test(body), 'the stored limit must stay in a sane range');
+  assert.ok(/m_settings\.setValue/.test(body));
+  assert.ok(/prune\s*\(\s*\)/.test(body), 'lowering the limit must drop rows immediately');
+  assert.ok(/emit\s+recentLimitChanged/.test(body));
 });
 
 test('RecentStore binds values and normalizes the key', () => {
@@ -192,4 +232,30 @@ test('AboutPage uses the Cascades ImageView type for the logo', () => {
   // "Image is not a type" and the About action silently shows an error.
   assert.ok(/ImageView\s*\{/.test(aboutQml), 'the logo must use ImageView');
   assert.ok(!/^\s*Image\s*\{/m.test(aboutQml), 'Image is not a Cascades type on BB10');
+});
+
+const settingsQml = fs.readFileSync(path.join(assets, 'SettingsPage.qml'), 'utf8');
+
+test('SettingsPage chooses the recent flight count from a dropdown', () => {
+  assert.ok(/DropDown\s*\{/.test(settingsQml),
+    'a fixed set of counts must be a dropdown, not a text field');
+  assert.ok(/id:\s*recentLimitDropdown/.test(settingsQml));
+  for (const count of [0, 10, 20, 50]) {
+    assert.ok(new RegExp('value:\\s*' + count + '\\b').test(settingsQml),
+      'the dropdown must offer ' + count);
+  }
+  assert.ok(/recentStore\.recentLimit\s*=/.test(settingsQml));
+  assert.ok(/selectedIndex/.test(settingsQml),
+    'the dropdown must reflect the saved limit');
+});
+
+test('SearchPage disables Recent when there is nothing to show', () => {
+  const actions = searchQml.slice(searchQml.indexOf('actions:'),
+    searchQml.indexOf('attachedObjects:'));
+  const recent = actions.split('ActionItem').slice(1)
+    .find((b) => /title:\s*"Recent searches"/.test(b)) || '';
+  assert.ok(/enabled:\s*recentStore\.recentLimit\s*>\s*0/.test(recent),
+    'a limit of 0 means no recent searches are kept');
+  assert.ok(/recentStore\.recents\.length\s*>\s*0/.test(recent),
+    'an empty list leaves nothing to open');
 });

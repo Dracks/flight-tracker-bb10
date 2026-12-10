@@ -4,6 +4,7 @@ Page {
     id: settingsPage
 
     property bool openedFromTutorial: false
+    property variant recentLimitValues: [0, 10, 20, 50]
 
     titleBar: TitleBar {
         title: "Settings"
@@ -26,6 +27,18 @@ Page {
                     onSubmitted: settingsPage.save()
                 }
             }
+            Label {
+                text: "Recent flights to keep"
+            }
+            DropDown {
+                id: recentLimitDropdown
+                options: [
+                    Option { text: "0"; value: 0 },
+                    Option { text: "10"; value: 10 },
+                    Option { text: "20"; value: 20 },
+                    Option { text: "50"; value: 50 }
+                ]
+            }
             Button {
                 text: "Save"
                 horizontalAlignment: HorizontalAlignment.Fill
@@ -36,11 +49,28 @@ Page {
 
     function save() {
         flightService.apiKey = apiKeyField.text;
+        var index = recentLimitDropdown.selectedIndex;
+        if (index < 0) {
+            index = 1;
+        }
+        recentStore.recentLimit = recentLimitValues[index];
         if (openedFromTutorial) {
             navigationPane.navigateTo(navigationPane.at(0));
         } else {
             navigationPane.pop();
         }
+    }
+
+    onCreationCompleted: {
+        var limit = recentStore.recentLimit;
+        var index = 1;
+        for (var i = 0; i < recentLimitValues.length; i++) {
+            if (recentLimitValues[i] === limit) {
+                index = i;
+                break;
+            }
+        }
+        recentLimitDropdown.selectedIndex = index;
     }
 
     actions: [

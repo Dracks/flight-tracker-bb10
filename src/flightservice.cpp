@@ -34,7 +34,7 @@ FlightService::FlightService(RecentStore *recentStore, QObject *parent)
     : QObject(parent)
     , m_settings("org.dracks", "FlightTracker")
     , m_reply(0)
-    , m_apiKey(m_settings.value(SETTINGS_KEY, QString()).toString().trimmed())
+    , m_apiKey(m_settings.value(SETTINGS_KEY, QString()).toString().trimmed().toLower())
     , m_recentStore(recentStore)
     , m_pendingFlightNr()
 {
@@ -50,12 +50,14 @@ QString FlightService::apiKey() const
 
 void FlightService::setApiKey(const QString &key)
 {
-    const QString trimmed = key.trimmed();
-    if (trimmed == m_apiKey) {
+    // BlackBerry capitalises the first character typed into a TextField, but
+    // Airlabs keys are lower case. Normalise before comparing and saving.
+    const QString normalized = key.trimmed().toLower();
+    if (normalized == m_apiKey) {
         return;
     }
-    m_apiKey = trimmed;
-    m_settings.setValue(SETTINGS_KEY, trimmed);
+    m_apiKey = normalized;
+    m_settings.setValue(SETTINGS_KEY, normalized);
     m_settings.sync();
     emit apiKeyChanged();
 }

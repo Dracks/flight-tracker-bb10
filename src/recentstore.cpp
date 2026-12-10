@@ -12,6 +12,11 @@
 #include <sqlite3.h>
 
 namespace {
+const char *const LIMIT_SETTINGS_KEY = "recents/limit";
+const int DEFAULT_RECENT_LIMIT = 10;
+const int MIN_RECENT_LIMIT = 0;
+const int MAX_RECENT_LIMIT = 50;
+
 const char *const CREATE_SQL =
     "CREATE TABLE IF NOT EXISTS recent_flights ("
     "flight_iata TEXT PRIMARY KEY, "
@@ -21,7 +26,7 @@ const char *const CREATE_SQL =
 
 const char *const SELECT_SQL =
     "SELECT flight_iata, last_searched, search_count FROM recent_flights "
-    "ORDER BY last_searched DESC LIMIT 10";
+    "ORDER BY last_searched DESC LIMIT ?";
 
 const char *const TOUCH_SQL =
     "UPDATE recent_flights SET last_searched = ?, search_count = search_count + 1 "
@@ -34,7 +39,7 @@ const char *const INSERT_SQL =
 const char *const PRUNE_SQL =
     "DELETE FROM recent_flights WHERE flight_iata NOT IN ("
     "SELECT flight_iata FROM recent_flights "
-    "ORDER BY last_searched DESC LIMIT 10)";
+    "ORDER BY last_searched DESC LIMIT ?)";
 
 const char *const CLEAR_SQL = "DELETE FROM recent_flights";
 
@@ -61,6 +66,10 @@ RecentStore::RecentStore(QObject *parent)
     : QObject(parent)
     , m_db(0)
     , m_path(databasePath())
+    , m_settings("org.dracks", "FlightTracker")
+    , m_recentLimit(qBound(MIN_RECENT_LIMIT,
+                           m_settings.value(LIMIT_SETTINGS_KEY, DEFAULT_RECENT_LIMIT).toInt(),
+                           MAX_RECENT_LIMIT))
 {
     const QByteArray path = QFile::encodeName(m_path);
     if (sqlite3_open_v2(path.constData(), &m_db,
@@ -100,6 +109,11 @@ QVariantList RecentStore::recents() const
         qWarning() << "RecentStore: cannot read recents:" << sqlite3_errmsg(m_db);
         return rows;
     }
+    if (sqlite3_bind_int(stmt, 1, m_recentLimit) != SQLITE_OK) {
+        qWarning() << "RecentStore: cannot bind recents limit:" << sqlite3_errmsg(m_db);
+        sqlite3_finalize(stmt);
+        return rows;
+    }
 
     while (sqlite3_step(stmt) == SQLITE_ROW) {
         QVariantMap row;
@@ -112,6 +126,25 @@ QVariantList RecentStore::recents() const
 
     sqlite3_finalize(stmt);
     return rows;
+}
+
+int RecentStore::recentLimit() const
+{
+    return m_recentLimit;
+}
+
+void RecentStore::setRecentLimit(int limit)
+{
+    const int bounded = qBound(MIN_RECENT_LIMIT, limit, MAX_RECENT_LIMIT);
+    if (bounded == m_recentLimit) {
+        return;
+    }
+    m_recentLimit = bounded;
+    m_settings.setValue(LIMIT_SETTINGS_KEY, bounded);
+    m_settings.sync();
+    prune();
+    emit recentLimitChanged();
+    emit recentsChanged();
 }
 
 void RecentStore::record(const QString &flightIata)
@@ -194,5 +227,19 @@ void RecentStore::prune()
     if (!m_db) {
         return;
     }
-    exec(PRUNE_SQL);
+
+    sqlite3_stmt *stmt = 0;
+    if (sqlite3_prepare_v2(m_db, PRUNE_SQL, -1, &stmt, 0) != SQLITE_OK) {
+        qWarning() << "RecentStore: cannot prepare prune:" << sqlite3_errmsg(m_db);
+        return;
+    }
+    if (sqlite3_bind_int(stmt, 1, m_recentLimit) != SQLITE_OK) {
+        qWarning() << "RecentStore: cannot bind prune limit:" << sqlite3_errmsg(m_db);
+        sqlite3_finalize(stmt);
+        return;
+    }
+    if (sqlite3_step(stmt) != SQLITE_DONE) {
+        qWarning() << "RecentStore: cannot prune:" << sqlite3_errmsg(m_db);
+    }
+    sqlite3_finalize(stmt);
 }
